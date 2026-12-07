@@ -169,6 +169,8 @@ final class Prefs {
     private static final String COMMUTE_FETCHED_AT = "commute_fetched_at";
     private static final String COMMUTE_TRIED_AT = "commute_tried_at";
     private static final String COMMUTE_ERROR = "commute_error";
+    private static final String COMMUTE_MONTH = "commute_month";
+    private static final String COMMUTE_CALLS = "commute_calls";
 
     /** A saved Home or Work place. */
     static final class Place {
@@ -269,6 +271,16 @@ final class Prefs {
 
     static void setCommuteTriedAt(Context c, long at) {
         sp(c).edit().putLong(COMMUTE_TRIED_AT, at).apply();
+    }
+
+    /** Routes calls made in {@code month} (year * 12 + month); 0 once a new month starts. */
+    static int commuteCalls(Context c, int month) {
+        SharedPreferences p = sp(c);
+        return p.getInt(COMMUTE_MONTH, -1) == month ? p.getInt(COMMUTE_CALLS, 0) : 0;
+    }
+
+    static void countCommuteCall(Context c, int month) {
+        sp(c).edit().putInt(COMMUTE_MONTH, month).putInt(COMMUTE_CALLS, commuteCalls(c, month) + 1).commit();
     }
 
     /** Why the last lookup failed, for the setup screen; null when it worked. */

@@ -69,7 +69,9 @@ Needs Android 12 or newer.
   Work in the app by address or from where you are, and paste your own Google Routes API key: in
   Google Cloud, enable the **Routes API**, create an API key, and restrict it to the Android app
   `com.ahmad.micrographics` with the SHA-1 of your signing key. It checks every 10 minutes inside
-  the windows (about 1,000 calls a month, inside the free tier). The key is stored only on the
+  the windows: at most about 1,300 calls a month with the default hours, and fewer in practice
+  since it only checks while the screen is on. Traffic-aware routes are billed as Compute Routes
+  Pro, which has 5,000 free calls a month, and the app stops for the month at 4,500. The key is stored only on the
   phone.
 - **Timers** come from the Clock app's notification, so they need notification access (button in
   the app). Sideloaded apps may first need App info, ⋮, Allow restricted settings. The same access

@@ -25,13 +25,29 @@ final class Commute {
     static final int TO_WORK = 1;
     static final int TO_HOME = 2;
 
-    /** Look again this often while a window is open (about 1,000 calls a month). */
+    /**
+     * Look again this often while a window is open. The default 10 hours a day on 22 work days
+     * is at most about 1,300 calls a month, and fewer in practice: the widget only refreshes
+     * while the screen is on.
+     */
     private static final long MAX_AGE_MS = 10 * 60 * 1000L;
     /** After a failed lookup, wait this long before trying again. */
     private static final long RETRY_MS = 3 * 60 * 1000L;
     /** Past this, a reading is too old to show. */
     private static final long SHOW_FOR_MS = 30 * 60 * 1000L;
+    /**
+     * Hard stop for the month, under the 5,000 free traffic-aware calls (the Compute Routes Pro
+     * SKU), in case a bug or long windows would otherwise run up a bill.
+     */
+    static final int MONTHLY_LIMIT = 4500;
     private static final String ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
+
+    /** This month's calls have reached MONTHLY_LIMIT. */
+    static final class LimitException extends IOException {
+        LimitException(String message) {
+            super(message);
+        }
+    }
 
     final int direction;
     /** Drive time with current traffic. */
@@ -128,10 +144,18 @@ final class Commute {
     static String errorText(Context c, Exception e) {
         if (e instanceof Http.StatusException) return reason((Http.StatusException) e);
         if (e instanceof JSONException) return c.getString(R.string.commute_error_no_route);
+        if (e instanceof LimitException) return e.getMessage();
         return c.getString(R.string.commute_error_offline);
     }
 
     private static Commute fetch(Context c, int dir) throws IOException, JSONException {
+        Calendar cal = Calendar.getInstance();
+        int month = cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH);
+        if (Prefs.commuteCalls(c, month) >= MONTHLY_LIMIT) {
+            throw new LimitException(c.getString(R.string.commute_error_limit, MONTHLY_LIMIT));
+        }
+        // Counted before the call: Google bills it even if the reply never arrives.
+        Prefs.countCommuteCall(c, month);
         Prefs.Place home = Prefs.commutePlace(c, Prefs.HOME);
         Prefs.Place work = Prefs.commutePlace(c, Prefs.WORK);
         Prefs.Place from = dir == TO_WORK ? home : work;
