@@ -44,6 +44,8 @@ final class WidgetUpdater {
     private static final int MEETING_ROW_CHROME_DP = PADDING_X_DP + 34 + 36 + 16;
     /** Widget width taken by padding, the cake and its gap beside a birthday. */
     private static final int BIRTHDAY_ROW_CHROME_DP = PADDING_X_DP + 24 + 8;
+    /** Traffic has to add at least this much before the commute row shows a "+8MIN" bubble. */
+    private static final long TRAFFIC_PILL_MS = 5 * MINUTE;
 
     private static final int[] MONTHS = {
             R.drawable.micrographics_month_jan, R.drawable.micrographics_month_feb,
@@ -79,9 +81,9 @@ final class WidgetUpdater {
             Weather before = Prefs.weather(c);
             Weather.refreshIfStale(c);
             Weather after = Prefs.weather(c);
-            if (after != null && (before == null || after.fetchedAt != before.fetchedAt)) {
-                renderMicrographics(c, micro);
-            }
+            boolean newWeather = after != null && (before == null || after.fetchedAt != before.fetchedAt);
+            boolean newCommute = Commute.refreshIfDue(c);
+            if (newWeather || newCommute) renderMicrographics(c, micro);
             CalendarChangeJob.ensureScheduled(c);
         }
         scheduleNextMinute(c);
@@ -147,6 +149,7 @@ final class WidgetUpdater {
         long timerEnd;
         int timerCount;
         boolean torch;
+        Commute commute;
 
         static Extras read(Context c, long now) {
             Extras x = new Extras();
@@ -159,6 +162,7 @@ final class WidgetUpdater {
             if (Prefs.show(c, Prefs.ROW_BIRTHDAY)) x.birthdays = Birthdays.today(c, now);
             if (Prefs.show(c, Prefs.ROW_ALARM)) x.alarm = DeviceStatus.nextAlarm(c, now);
             if (Prefs.show(c, Prefs.ROW_CHARGING)) x.battery = DeviceStatus.charging(c);
+            if (Prefs.show(c, Prefs.ROW_COMMUTE)) x.commute = Commute.current(c, now);
             return x;
         }
     }
@@ -193,8 +197,8 @@ final class WidgetUpdater {
         boolean taps = !x.torch && Prefs.rowsOpenApps(c);
 
         // The rest is optional and fills the widget's height in priority order: timer,
-        // flashlight, weather, the meeting (two rows), charging, birthdays, then the next alarm.
-        // Rows that don't fit drop.
+        // flashlight, weather, the commute, the meeting (two rows), charging, birthdays, then the
+        // next alarm. Rows that don't fit drop.
         int rows = rowsBelowDate(c, options, font, textPx);
         boolean timer = x.timerEnd != 0 && rows >= 1;
         if (timer) rows--;
@@ -202,6 +206,8 @@ final class WidgetUpdater {
         if (torch) rows--;
         boolean weather = Prefs.show(c, Prefs.ROW_WEATHER) && rows >= 1;
         if (weather) rows--;
+        Commute commute = x.commute != null && rows >= 1 ? x.commute : null;
+        if (commute != null) rows--;
         Meeting meeting = x.meeting != null && rows >= 2 ? x.meeting : null;
         if (meeting != null) rows -= 2;
         DeviceStatus.Battery battery = x.battery != null && rows >= 1 ? x.battery : null;
@@ -223,6 +229,7 @@ final class WidgetUpdater {
                 titleChars(c, options, textPx, BIRTHDAY_ROW_CHROME_DP), taps);
         bindAlarm(c, v, now, alarm, font, textPx, p, taps);
         bindCharging(c, v, battery, font, textPx, p, taps);
+        bindCommute(c, v, commute, font, textPx, p, options, taps);
         return v;
     }
 
@@ -417,6 +424,58 @@ final class WidgetUpdater {
         v.setContentDescription(R.id.torch_row, c.getString(R.string.torch_description));
     }
 
+    /**
+     * TO WORK (car) ╰25MIN (+8MIN): the drive time with traffic, and a filled bubble with the
+     * extra minutes when traffic adds at least TRAFFIC_PILL_MS. The bubble is left out when the
+     * widget is too narrow for it.
+     */
+    private static void bindCommute(Context c, RemoteViews v, Commute commute, Typeface font, float textPx,
+            Palette p, Bundle options, boolean taps) {
+        v.setViewVisibility(R.id.commute_row, commute == null ? View.GONE : View.VISIBLE);
+        if (commute == null) return;
+        String label = c.getString(commute.direction == Commute.TO_WORK ? R.string.label_to_work : R.string.label_to_home);
+        String time = duration(c, commute.durationMs);
+        bindBracket(c, v, R.id.commute_label, label, R.id.commute_count, R.id.commute_corner, R.id.commute_line,
+                R.id.commute_frame, time, font, textPx, p);
+        String description = c.getString(R.string.commute_description, label, time);
+
+        String extra = commute.delayMs >= TRAFFIC_PILL_MS ? "+" + duration(c, commute.delayMs) : null;
+        int widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        if (extra != null && widthDp > 0) {
+            float density = c.getResources().getDisplayMetrics().density;
+            Paint paint = new Paint();
+            paint.setTypeface(font);
+            paint.setTextSize(textPx);
+            Paint small = new Paint(paint);
+            small.setTextSize(c.getResources().getDimension(R.dimen.mg_text_small));
+            int iconPx = Math.round(c.getResources().getDimension(R.dimen.mg_icon));
+            float gapPx = c.getResources().getDimension(R.dimen.mg_gap);
+            // The bracket is the count plus its 10dp + 6dp padding.
+            float bracketPx = small.measureText(time) + 16 * density;
+            float room = widthDp * density - PADDING_X_DP * density - paint.measureText(label) - iconPx
+                    - bracketPx - 3 * gapPx;
+            if (BubblePill.width(c, extra, iconPx) > room) extra = null;
+        }
+        v.setViewVisibility(R.id.commute_pill, extra != null ? View.VISIBLE : View.GONE);
+        if (extra != null) {
+            pill(c, v, R.id.commute_pill, BubblePill.draw(c, extra, p.primary, p.hole), p);
+            description += ", " + c.getString(R.string.commute_delay_description, duration(c, commute.delayMs));
+        }
+        v.setContentDescription(R.id.commute_row, description);
+
+        if (!taps) return;
+        Prefs.Place to = Commute.destination(c, commute.direction);
+        if (to == null) return;
+        // A directions link rather than google.navigation:, so a tap shows the route and traffic
+        // in Maps without starting turn-by-turn navigation.
+        Uri route = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
+                .appendQueryParameter("api", "1")
+                .appendQueryParameter("destination", to.lat + "," + to.lon)
+                .appendQueryParameter("travelmode", "driving")
+                .build();
+        v.setOnClickPendingIntent(R.id.commute_row, activity(c, 8, new Intent(Intent.ACTION_VIEW, route)));
+    }
+
     /** A "LABEL (icon) ╰COUNT" row: label in ink, the bracketed count in the tertiary accent. */
     private static void bindBracket(Context c, RemoteViews v, int labelId, String label, int countId, int cornerId,
             int lineId, int frameId, String count, Typeface font, float textPx, Palette p) {
@@ -456,6 +515,7 @@ final class WidgetUpdater {
         icon(c, v, p, R.id.charge_icon, R.drawable.micrographics_weather_icon_thunder, p.tertiary, 0, 24, false);
         icon(c, v, p, R.id.timer_icon, R.drawable.mg_icon_timer, p.tertiary, 0, 24, false);
         icon(c, v, p, R.id.torch_icon, R.drawable.mg_icon_flashlight, p.tertiary, 0, 24, false);
+        icon(c, v, p, R.id.commute_icon, R.drawable.mg_icon_car, p.tertiary, 0, 24, false);
         if (Shade.on(p)) {
             float pad = 2 * Shade.PAD_DP;
             v.setViewLayoutWidth(R.id.therm_frame, 16 + pad, TypedValue.COMPLEX_UNIT_DIP);

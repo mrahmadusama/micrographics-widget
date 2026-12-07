@@ -20,6 +20,38 @@
     <string name="label_charging">CHARGING</string>
     <string name="label_charged">CHARGED</string>
 
+    <string name="label_to_work">TO WORK</string>
+    <string name="label_to_home">TO HOME</string>
+    <string name="commute_description">%1$s, %2$s by car</string>
+    <string name="commute_delay_description">%1$s longer than usual</string>
+    <string name="commute_error_offline">Couldn’t reach Google. Check your connection.</string>
+    <string name="commute_error_no_route">Google found no driving route between home and work.</string>
+
+    <string name="setup_show_commute">Commute to work and home</string>
+    <string name="setup_commute">Commute</string>
+    <string name="setup_home_none">Home: not set</string>
+    <string name="setup_home">Home: %1$s</string>
+    <string name="setup_work_none">Work: not set</string>
+    <string name="setup_work">Work: %1$s</string>
+    <string name="setup_address_hint">Type an address</string>
+    <string name="setup_find">Find</string>
+    <string name="setup_home_here">Use my location as home</string>
+    <string name="setup_work_here">Use my location as work</string>
+    <string name="setup_key_hint">Google Routes API key</string>
+    <string name="setup_save">Save</string>
+    <string name="setup_to_work">To work: %1$s – %2$s</string>
+    <string name="setup_to_home">To home: %1$s – %2$s</string>
+    <string name="setup_window_from">Show from</string>
+    <string name="setup_window_until">Until</string>
+    <string name="setup_commute_hint">Drive times with live traffic from Google Routes, using your own API key (in Google Cloud: enable the Routes API, create a key, restrict it to Android app com.ahmad.micrographics). Checked every 10 minutes during these hours, on the days picked above.</string>
+    <string name="status_commute_incomplete">Set home, work and a key to see drive times.</string>
+    <string name="status_commute_checking">Checking the drive…</string>
+    <string name="status_commute_ok">Home to work right now: %1$s</string>
+    <string name="status_commute_ok_delay">Home to work right now: %1$s, %2$s of it traffic</string>
+    <string name="status_commute_error">Drive time failed: %1$s</string>
+    <string name="status_address_failed">Address not found.</string>
+    <string name="status_place_location_failed">Couldn’t get your location.</string>
+
     <string name="setup_title">Micrographics</string>
     <string name="setup_intro">Add the widget from your home screen: long-press an empty spot, tap Widgets, then find Micrographics.</string>
     <string name="gooey_widget_name">Gooey clock</string>

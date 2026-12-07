@@ -43,6 +43,7 @@ Needs Android 12 or newer.
   phone: while the screen is off it waits, then fires as soon as the screen comes on.
 - Weather comes from Open-Meteo (no API key), refreshed every 30 minutes for the location
   set in the app. Tap the weather row to change it or switch to °F.
+- Commute times come from the Google Routes API, every 10 minutes inside the commute hours.
 - The next timed calendar event in the next 12 hours shows on rows 3 and 4. Within an hour of
   it starting, the countdown updates every minute; for the last 10 minutes a hand icon counts
   down too. Once it starts the row shows when it ends. Calendar edits show up within about
@@ -55,13 +56,21 @@ Needs Android 12 or newer.
 - **Material You accents** (on by default) fill the pills with the wallpaper's primary colour and
   draw the weather icon and countdowns in its tertiary colour. Turn it off for plain monochrome.
 - **Rows**: running timer (`TIMER (hourglass) ╰4MIN`), flashlight while on
-  (`FLASHLIGHT (torch) ╰ON`), weather, next meeting, today's birthdays (`(cake) ALEX'S BIRTHDAY`), next alarm
+  (`FLASHLIGHT (torch) ╰ON`), weather, commute (`TO WORK (car) ╰25MIN (+8MIN)`), next meeting, today's birthdays (`(cake) ALEX'S BIRTHDAY`), next alarm
   (`(->) (clock) 8:00AM`) and battery while charging (`CHARGING (bolt) (82%) ╰40MIN`). Each can be
   turned off in the app. When the widget is too short for all of them, they drop in this order:
-  alarm, birthdays, charging, meeting, weather, flashlight, timer.
+  alarm, birthdays, charging, meeting, commute, weather, flashlight, timer.
 - **Taps**: tapping the widget opens the clock app. While the flashlight is on, tapping anywhere
   on either widget turns it off. Turn on "Rows open their own apps" to have the meeting open the
   calendar, the alarm open its app, and so on.
+- **Commute**, like Google's old At a Glance: the drive time with live traffic from home to work
+  in the morning (6–11 AM) and back home in the evening (4–9 PM), Monday to Friday. Hours and days
+  are editable; with "Rows open their own apps" on, tapping it shows the route in Google Maps. A bubble shows how much traffic adds when it's 5 minutes or more. Set Home and
+  Work in the app by address or from where you are, and paste your own Google Routes API key: in
+  Google Cloud, enable the **Routes API**, create an API key, and restrict it to the Android app
+  `com.ahmad.micrographics` with the SHA-1 of your signing key. It checks every 10 minutes inside
+  the windows (about 1,000 calls a month, inside the free tier). The key is stored only on the
+  phone.
 - **Timers** come from the Clock app's notification, so they need notification access (button in
   the app). Sideloaded apps may first need App info, ⋮, Allow restricted settings. The same access
   makes the flashlight row appear instantly instead of within a minute.

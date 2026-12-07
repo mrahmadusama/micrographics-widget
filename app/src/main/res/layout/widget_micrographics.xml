@@ -114,6 +114,69 @@
             android:src="@drawable/micrographics_weather_desc_sunny" />
     </LinearLayout>
 
+    <!-- TO WORK (car) ╰25MIN (+8MIN): live drive time in the commute windows, with the pill
+         only when traffic adds a lot. -->
+    <LinearLayout
+        android:id="@+id/commute_row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/mg_row_gap"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/commute_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <ImageView
+            android:id="@+id/commute_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/mg_icon"
+            android:layout_marginStart="@dimen/mg_gap"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mg_icon_car" />
+
+        <FrameLayout
+            android:id="@+id/commute_frame"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="@dimen/mg_gap">
+
+            <ImageView
+                android:id="@+id/commute_corner"
+                android:layout_width="10dp"
+                android:layout_height="26dp"
+                android:src="@drawable/mg_count_corner" />
+
+            <ImageView
+                android:id="@+id/commute_line"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/mg_count_line" />
+
+            <ImageView
+                android:id="@+id/commute_count"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:paddingStart="10dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="3dp"
+                android:scaleType="center" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/commute_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/mg_icon"
+            android:layout_marginStart="@dimen/mg_gap"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter" />
+    </LinearLayout>
+
     <!-- TIMER (hourglass) ╰4MIN: the soonest running timer. -->
     <LinearLayout
         android:id="@+id/timer_row"

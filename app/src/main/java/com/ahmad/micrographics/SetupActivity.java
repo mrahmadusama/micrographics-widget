@@ -8,13 +8,20 @@ import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.app.TimePickerDialog;
+import android.location.Address;
+import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.widget.EditText;
@@ -25,17 +32,24 @@ import android.widget.TextView;
 import org.json.JSONException;
 
 import java.io.IOException;
+import java.util.Calendar;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Launcher entry point and the widget's (optional) configuration screen: permissions,
- * weather location, temperature unit, widget colour and which rows to show.
+ * weather location, temperature unit, widget colour, which rows to show and the commute.
  */
 public class SetupActivity extends Activity {
     private static final int REQUEST_PERMISSIONS = 1;
+    /** Precise location for "use my location as home/work"; approximate can be ~2 km off. */
+    private static final int REQUEST_FINE_HOME = 2;
+    private static final int REQUEST_FINE_WORK = 3;
 
     private TextView statusLocation;
     private TextView statusCalendar;
     private TextView statusMessage;
+    private TextView statusCommute;
     private FrameLayout previewHost;
     /** Bumped on each preview request, so a slow, older render doesn't replace a newer one. */
     private int previewGeneration;
@@ -133,6 +147,8 @@ public class SetupActivity extends Activity {
         bindRowSwitch(R.id.show_birthday, Prefs.ROW_BIRTHDAY);
         bindRowSwitch(R.id.show_alarm, Prefs.ROW_ALARM);
         bindRowSwitch(R.id.show_charging, Prefs.ROW_CHARGING);
+        bindRowSwitch(R.id.show_commute, Prefs.ROW_COMMUTE);
+        setUpCommute();
 
         Switch rowsOpenApps = findViewById(R.id.switch_rows_open_apps);
         rowsOpenApps.setChecked(Prefs.rowsOpenApps(this));
@@ -150,6 +166,227 @@ public class SetupActivity extends Activity {
             showMessage(R.string.status_refreshed);
         });
         findViewById(R.id.btn_done).setOnClickListener(v -> finish());
+    }
+
+    // ---- Commute ---------------------------------------------------------------------------
+
+    private void setUpCommute() {
+        statusCommute = findViewById(R.id.status_commute);
+        bindPlace(Prefs.HOME, R.id.home_address, R.id.btn_home_find, R.id.btn_home_here, REQUEST_FINE_HOME);
+        bindPlace(Prefs.WORK, R.id.work_address, R.id.btn_work_find, R.id.btn_work_here, REQUEST_FINE_WORK);
+
+        EditText key = findViewById(R.id.routes_key);
+        // Password fields default to monospace; keep the key's hint in the screen's font.
+        key.setTypeface(Typeface.DEFAULT);
+        key.setText(Prefs.routesKey(this));
+        Button saveKey = findViewById(R.id.btn_key);
+        saveKey.setOnClickListener(v -> {
+            Prefs.setRoutesKey(this, key.getText().toString().trim());
+            key.clearFocus();
+            checkCommute();
+        });
+        key.setOnEditorActionListener((v, actionId, event) -> {
+            saveKey.performClick();
+            return true;
+        });
+
+        findViewById(R.id.commute_morning).setOnClickListener(v -> pickWindow(true));
+        findViewById(R.id.commute_evening).setOnClickListener(v -> pickWindow(false));
+        buildDayButtons();
+    }
+
+    private void bindPlace(String which, int addressId, int findId, int hereId, int requestCode) {
+        EditText address = findViewById(addressId);
+        Button find = findViewById(findId);
+        find.setOnClickListener(v -> lookUpAddress(which, address.getText().toString().trim()));
+        address.setOnEditorActionListener((v, actionId, event) -> {
+            find.performClick();
+            return true;
+        });
+        findViewById(hereId).setOnClickListener(v -> {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                placeHere(which);
+            } else {
+                requestPermissions(new String[] {
+                        Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
+                }, requestCode);
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation") // the listener version needs API 33; this runs off the main thread
+    private void lookUpAddress(String which, String text) {
+        if (text.isEmpty()) return;
+        showCommuteStatus(getText(R.string.status_locating));
+        new Thread(() -> {
+            Address found = null;
+            try {
+                List<Address> results = new Geocoder(this).getFromLocationName(text, 1);
+                if (results != null && !results.isEmpty()) found = results.get(0);
+            } catch (IOException | IllegalArgumentException ignored) {
+                // Reported below as "not found".
+            }
+            Address a = found;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (a == null || !a.hasLatitude()) {
+                    showCommuteStatus(getText(R.string.status_address_failed));
+                    return;
+                }
+                setPlace(which, a.getLatitude(), a.getLongitude(), shortName(a, text));
+            });
+        }, "micrographics-address").start();
+    }
+
+    /** Uses where the phone is now, named by its street address when one can be found. */
+    @SuppressWarnings("deprecation")
+    private void placeHere(String which) {
+        showCommuteStatus(getText(R.string.status_locating));
+        currentLocation(loc -> {
+            if (loc == null) {
+                showCommuteStatus(getText(R.string.status_place_location_failed));
+                return;
+            }
+            new Thread(() -> {
+                String name = getString(R.string.my_location);
+                try {
+                    List<Address> results = new Geocoder(this)
+                            .getFromLocation(loc.getLatitude(), loc.getLongitude(), 1);
+                    if (results != null && !results.isEmpty()) name = shortName(results.get(0), name);
+                } catch (IOException | IllegalArgumentException ignored) {
+                    // Keep the generic name.
+                }
+                String place = name;
+                runOnUiThread(() -> {
+                    if (!isFinishing()) setPlace(which, loc.getLatitude(), loc.getLongitude(), place);
+                });
+            }, "micrographics-address").start();
+        });
+    }
+
+    /** The first one or two parts of the address, e.g. "12 Main Blvd, Gulberg". */
+    private static String shortName(Address a, String fallback) {
+        String line = a.getMaxAddressLineIndex() >= 0 ? a.getAddressLine(0) : null;
+        if (line == null || line.isEmpty()) return fallback;
+        String[] parts = line.split(",");
+        return parts.length >= 2 ? parts[0].trim() + ", " + parts[1].trim() : line.trim();
+    }
+
+    private void setPlace(String which, double lat, double lon, String name) {
+        Prefs.setCommutePlace(this, which, lat, lon, name);
+        ((EditText) findViewById(Prefs.HOME.equals(which) ? R.id.home_address : R.id.work_address)).setText("");
+        showStatus();
+        checkCommute();
+    }
+
+    /** Looks up home to work straight away, so a wrong key or place shows up now, not at 6am. */
+    private void checkCommute() {
+        if (!Commute.configured(this)) {
+            showStatus();
+            return;
+        }
+        showCommuteStatus(getText(R.string.status_commute_checking));
+        new Thread(() -> {
+            String text;
+            try {
+                Commute r = Commute.lookUpNow(this, Commute.TO_WORK);
+                String time = minutes(r.durationMs);
+                text = r.delayMs >= 60_000
+                        ? getString(R.string.status_commute_ok_delay, time, minutes(r.delayMs))
+                        : getString(R.string.status_commute_ok, time);
+            } catch (IOException | JSONException e) {
+                text = getString(R.string.status_commute_error, Commute.errorText(this, e));
+            }
+            String message = text;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                showCommuteStatus(message);
+                refreshWidget();
+            });
+        }, "micrographics-commute").start();
+    }
+
+    private static String minutes(long ms) {
+        long m = Math.max(1, (ms + 59_999) / 60_000);
+        return m < 60 ? m + " min" : (m / 60) + " h " + (m % 60) + " min";
+    }
+
+    /** Two time pickers in a row: when the window opens, then when it closes. */
+    private void pickWindow(boolean morning) {
+        int start = morning ? Prefs.morningStart(this) : Prefs.eveningStart(this);
+        int end = morning ? Prefs.morningEnd(this) : Prefs.eveningEnd(this);
+        boolean is24 = DateFormat.is24HourFormat(this);
+        TimePickerDialog from = new TimePickerDialog(this, (p1, h1, m1) -> {
+            TimePickerDialog until = new TimePickerDialog(this, (p2, h2, m2) -> {
+                if (morning) {
+                    Prefs.setMorning(this, h1 * 60 + m1, h2 * 60 + m2);
+                } else {
+                    Prefs.setEvening(this, h1 * 60 + m1, h2 * 60 + m2);
+                }
+                showStatus();
+                refreshWidget();
+            }, end / 60, end % 60, is24);
+            until.setTitle(R.string.setup_window_until);
+            until.show();
+        }, start / 60, start % 60, is24);
+        from.setTitle(R.string.setup_window_from);
+        from.show();
+    }
+
+    /** One check box per weekday, in the locale's week order, as a connected button group. */
+    private void buildDayButtons() {
+        LinearLayout days = findViewById(R.id.commute_days);
+        float density = getResources().getDisplayMetrics().density;
+        int first = Calendar.getInstance().getFirstDayOfWeek();
+        Calendar cal = Calendar.getInstance();
+        for (int i = 0; i < 7; i++) {
+            int day = (first - 1 + i) % 7 + 1;
+            int bit = 1 << (day - 1);
+            cal.set(Calendar.DAY_OF_WEEK, day);
+            CheckBox box = new CheckBox(this, null, 0, R.style.Ui_Segment);
+            box.setLayoutParams(new LinearLayout.LayoutParams(0, Math.round(52 * density), 1));
+            box.setBackgroundResource(i == 0 ? R.drawable.ui_segment_first
+                    : i == 6 ? R.drawable.ui_segment_last : R.drawable.ui_segment_middle);
+            box.setText(DateFormat.format("EEEEE", cal));
+            box.setContentDescription(DateFormat.format("EEEE", cal));
+            box.setChecked((Prefs.workDays(this) & bit) != 0);
+            box.setOnCheckedChangeListener((b, checked) -> {
+                int mask = Prefs.workDays(this);
+                Prefs.setWorkDays(this, checked ? mask | bit : mask & ~bit);
+                refreshWidget();
+            });
+            days.addView(box);
+        }
+    }
+
+    private String clock(int minuteOfDay) {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, minuteOfDay / 60);
+        cal.set(Calendar.MINUTE, minuteOfDay % 60);
+        return DateFormat.getTimeFormat(this).format(cal.getTime());
+    }
+
+    private void showCommuteStatus(CharSequence text) {
+        statusCommute.setText(text);
+    }
+
+    private void showCommuteState() {
+        Prefs.Place home = Prefs.commutePlace(this, Prefs.HOME);
+        Prefs.Place work = Prefs.commutePlace(this, Prefs.WORK);
+        ((TextView) findViewById(R.id.status_home)).setText(home == null
+                ? getString(R.string.setup_home_none) : getString(R.string.setup_home, home.name));
+        ((TextView) findViewById(R.id.status_work)).setText(work == null
+                ? getString(R.string.setup_work_none) : getString(R.string.setup_work, work.name));
+        ((Button) findViewById(R.id.commute_morning)).setText(getString(R.string.setup_to_work,
+                clock(Prefs.morningStart(this)), clock(Prefs.morningEnd(this))));
+        ((Button) findViewById(R.id.commute_evening)).setText(getString(R.string.setup_to_home,
+                clock(Prefs.eveningStart(this)), clock(Prefs.eveningEnd(this))));
+        String error = Prefs.commuteError(this);
+        if (!Commute.configured(this)) {
+            showCommuteStatus(getText(R.string.status_commute_incomplete));
+        } else if (error != null) {
+            showCommuteStatus(getString(R.string.status_commute_error, error));
+        }
     }
 
     private void bindRowSwitch(int id, String row) {
@@ -182,6 +419,7 @@ public class SetupActivity extends Activity {
         ((TextView) findViewById(R.id.status_listener)).setText(
                 listener ? R.string.status_listener_on : R.string.status_listener_off);
         findViewById(R.id.btn_listener).setVisibility(listener ? View.GONE : View.VISIBLE);
+        showCommuteState();
     }
 
     private boolean hasLocationPermission() {
@@ -191,6 +429,12 @@ public class SetupActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQUEST_FINE_HOME || requestCode == REQUEST_FINE_WORK) {
+            // Precise or only approximate, use whatever was allowed.
+            if (hasLocationPermission()) placeHere(requestCode == REQUEST_FINE_HOME ? Prefs.HOME : Prefs.WORK);
+            showStatus();
+            return;
+        }
         showStatus();
         if (hasLocationPermission() && !Prefs.hasLocation(this)) {
             locate();
@@ -199,20 +443,25 @@ public class SetupActivity extends Activity {
         }
     }
 
-    @SuppressLint("MissingPermission") // checked by hasLocationPermission()
     private void locate() {
         if (!hasLocationPermission()) return;
         showMessage(R.string.status_locating);
+        currentLocation(this::onLocation);
+    }
+
+    /** The phone's location now (or the last known one), or null, delivered on the main thread. */
+    @SuppressLint("MissingPermission") // callers check hasLocationPermission()
+    private void currentLocation(Consumer<Location> callback) {
         LocationManager lm = getSystemService(LocationManager.class);
         String provider = lm.hasProvider(LocationManager.FUSED_PROVIDER)
                 ? LocationManager.FUSED_PROVIDER : LocationManager.NETWORK_PROVIDER;
         try {
             lm.getCurrentLocation(provider, null, getMainExecutor(), loc -> {
                 if (loc == null) loc = lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER);
-                onLocation(loc);
+                callback.accept(loc);
             });
         } catch (SecurityException | IllegalArgumentException e) {
-            onLocation(null);
+            callback.accept(null);
         }
     }
 

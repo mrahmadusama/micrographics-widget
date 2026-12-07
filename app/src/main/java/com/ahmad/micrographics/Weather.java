@@ -7,17 +7,11 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 /** Current conditions from Open-Meteo (free, no API key), mapped onto the Micrographics icons. */
 final class Weather {
     static final long MAX_AGE_MS = 30 * 60 * 1000L;
-    private static final int TIMEOUT_MS = 8000;
     private static final double WINDY_KMH = 40;
 
     final double temperature;
@@ -59,7 +53,7 @@ final class Weather {
                 .appendQueryParameter("temperature_unit", fahrenheit ? "fahrenheit" : "celsius")
                 .appendQueryParameter("wind_speed_unit", "kmh")
                 .build();
-        JSONObject current = new JSONObject(get(uri.toString())).getJSONObject("current");
+        JSONObject current = new JSONObject(Http.get(uri.toString())).getJSONObject("current");
         return new Weather(current.getDouble("temperature_2m"), current.getInt("weather_code"),
                 current.getInt("is_day") == 1, current.optDouble("wind_speed_10m", 0),
                 System.currentTimeMillis());
@@ -71,26 +65,12 @@ final class Weather {
                 .appendQueryParameter("name", city)
                 .appendQueryParameter("count", "1")
                 .build();
-        JSONArray results = new JSONObject(get(uri.toString())).optJSONArray("results");
+        JSONArray results = new JSONObject(Http.get(uri.toString())).optJSONArray("results");
         if (results == null || results.length() == 0) return null;
         JSONObject r = results.getJSONObject(0);
         String country = r.optString("country", "");
         nameOut[0] = country.isEmpty() ? r.getString("name") : r.getString("name") + ", " + country;
         return new double[] {r.getDouble("latitude"), r.getDouble("longitude")};
-    }
-
-    private static String get(String url) throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(TIMEOUT_MS);
-        conn.setReadTimeout(TIMEOUT_MS);
-        try (InputStream in = conn.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toString(StandardCharsets.UTF_8.name());
-        } finally {
-            conn.disconnect();
-        }
     }
 
     /** Micrographics condition name, used to pick micrographics_weather_icon_* and _desc_*. */

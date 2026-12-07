@@ -1,0 +1,202 @@
+package com.ahmad.micrographics;
+
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Live drive time between the saved Home and Work places, like At a Glance used to show: to
+ * work in the morning window, home in the evening one, on work days only. Uses the Google Routes
+ * API with the user's own key.
+ */
+final class Commute {
+    static final int NONE = 0;
+    static final int TO_WORK = 1;
+    static final int TO_HOME = 2;
+
+    /** Look again this often while a window is open (about 1,000 calls a month). */
+    private static final long MAX_AGE_MS = 10 * 60 * 1000L;
+    /** After a failed lookup, wait this long before trying again. */
+    private static final long RETRY_MS = 3 * 60 * 1000L;
+    /** Past this, a reading is too old to show. */
+    private static final long SHOW_FOR_MS = 30 * 60 * 1000L;
+    private static final String ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
+
+    final int direction;
+    /** Drive time with current traffic. */
+    final long durationMs;
+    /** How much longer than with no traffic (never negative). */
+    final long delayMs;
+    final long fetchedAt;
+
+    Commute(int direction, long durationMs, long delayMs, long fetchedAt) {
+        this.direction = direction;
+        this.durationMs = durationMs;
+        this.delayMs = delayMs;
+        this.fetchedAt = fetchedAt;
+    }
+
+    /** Which way the row points right now, or NONE outside the windows and on days off. */
+    static int direction(Context c, long now) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(now);
+        if ((Prefs.workDays(c) & (1 << (cal.get(Calendar.DAY_OF_WEEK) - 1))) == 0) return NONE;
+        int minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+        if (inWindow(minute, Prefs.morningStart(c), Prefs.morningEnd(c))) return TO_WORK;
+        if (inWindow(minute, Prefs.eveningStart(c), Prefs.eveningEnd(c))) return TO_HOME;
+        return NONE;
+    }
+
+    /** start inclusive, end exclusive; a window that ends before it starts runs past midnight. */
+    private static boolean inWindow(int minute, int start, int end) {
+        if (start == end) return false;
+        if (start < end) return minute >= start && minute < end;
+        return minute >= start || minute < end;
+    }
+
+    static boolean configured(Context c) {
+        return !Prefs.routesKey(c).isEmpty()
+                && Prefs.commutePlace(c, Prefs.HOME) != null && Prefs.commutePlace(c, Prefs.WORK) != null;
+    }
+
+    /** The reading to show this minute, or null when the row should hide. */
+    static Commute current(Context c, long now) {
+        if (!configured(c)) return null;
+        int dir = direction(c, now);
+        if (dir == NONE) return null;
+        Commute cached = Prefs.commute(c);
+        if (cached == null || cached.direction != dir || now - cached.fetchedAt > SHOW_FOR_MS) return null;
+        return cached;
+    }
+
+    /** Where the row's drive ends. */
+    static Prefs.Place destination(Context c, int direction) {
+        return Prefs.commutePlace(c, direction == TO_WORK ? Prefs.WORK : Prefs.HOME);
+    }
+
+    /**
+     * Looks up a new drive time when a window is open and the cached one is old or for the other
+     * direction. Returns true when a new reading was stored. Blocks; call off the main thread.
+     */
+    static boolean refreshIfDue(Context c) {
+        if (!Prefs.show(c, Prefs.ROW_COMMUTE) || !configured(c)) return false;
+        long now = System.currentTimeMillis();
+        int dir = direction(c, now);
+        if (dir == NONE) return false;
+        Commute cached = Prefs.commute(c);
+        boolean fresh = cached != null && cached.direction == dir && now - cached.fetchedAt < MAX_AGE_MS;
+        if (fresh || now - Prefs.commuteTriedAt(c) < RETRY_MS) return false;
+        Prefs.setCommuteTriedAt(c, now);
+        try {
+            Prefs.setCommute(c, fetch(c, dir));
+            return true;
+        } catch (IOException | JSONException e) {
+            // Keep the last reading; the row hides once it's too old.
+            Prefs.setCommuteError(c, errorText(c, e));
+            return false;
+        }
+    }
+
+    /**
+     * Looks up the drive time now, whatever the hour, and stores it (the setup screen's check
+     * after a key or place changes). Blocks; call off the main thread.
+     */
+    static Commute lookUpNow(Context c, int dir) throws IOException, JSONException {
+        Prefs.setCommuteTriedAt(c, System.currentTimeMillis());
+        try {
+            Commute r = fetch(c, dir);
+            Prefs.setCommute(c, r);
+            return r;
+        } catch (IOException | JSONException e) {
+            Prefs.setCommuteError(c, errorText(c, e));
+            throw e;
+        }
+    }
+
+    /** A short reason for the setup screen. */
+    static String errorText(Context c, Exception e) {
+        if (e instanceof Http.StatusException) return reason((Http.StatusException) e);
+        if (e instanceof JSONException) return c.getString(R.string.commute_error_no_route);
+        return c.getString(R.string.commute_error_offline);
+    }
+
+    private static Commute fetch(Context c, int dir) throws IOException, JSONException {
+        Prefs.Place home = Prefs.commutePlace(c, Prefs.HOME);
+        Prefs.Place work = Prefs.commutePlace(c, Prefs.WORK);
+        Prefs.Place from = dir == TO_WORK ? home : work;
+        Prefs.Place to = dir == TO_WORK ? work : home;
+        JSONObject body = new JSONObject()
+                .put("origin", waypoint(from))
+                .put("destination", waypoint(to))
+                .put("travelMode", "DRIVE")
+                .put("routingPreference", "TRAFFIC_AWARE");
+        Map<String, String> headers = new HashMap<>();
+        headers.put("X-Goog-Api-Key", Prefs.routesKey(c));
+        headers.put("X-Goog-FieldMask", "routes.duration,routes.staticDuration");
+        // Lets the key be restricted to this app in Cloud Console. REST calls don't send these
+        // by themselves the way Google's client libraries do.
+        headers.put("X-Android-Package", c.getPackageName());
+        String cert = certSha1(c);
+        if (cert != null) headers.put("X-Android-Cert", cert);
+
+        JSONArray routes = new JSONObject(Http.post(ROUTES_URL, headers, body.toString())).optJSONArray("routes");
+        if (routes == null || routes.length() == 0) throw new JSONException("no route");
+        JSONObject route = routes.getJSONObject(0);
+        long duration = seconds(route.getString("duration")) * 1000;
+        long usual = seconds(route.optString("staticDuration", route.getString("duration"))) * 1000;
+        return new Commute(dir, duration, Math.max(0, duration - usual), System.currentTimeMillis());
+    }
+
+    private static JSONObject waypoint(Prefs.Place p) throws JSONException {
+        JSONObject latLng = new JSONObject().put("latitude", p.lat).put("longitude", p.lon);
+        return new JSONObject().put("location", new JSONObject().put("latLng", latLng));
+    }
+
+    /** Durations come as "1234s". */
+    private static long seconds(String s) throws JSONException {
+        try {
+            return Math.round(Double.parseDouble(s.endsWith("s") ? s.substring(0, s.length() - 1) : s));
+        } catch (NumberFormatException e) {
+            throw new JSONException("bad duration " + s);
+        }
+    }
+
+    /** Google's own message from an error reply, e.g. "API key not valid". */
+    private static String reason(Http.StatusException e) {
+        String message = null;
+        try {
+            message = new JSONObject(e.body).getJSONObject("error").optString("message", null);
+        } catch (JSONException ignored) {
+            // Not JSON: fall back to the status code.
+        }
+        if (message == null || message.isEmpty()) message = "HTTP " + e.code;
+        return message.length() > 160 ? message.substring(0, 159) + "…" : message;
+    }
+
+    /** Upper-case hex SHA-1 of the signing certificate, as X-Android-Cert expects. */
+    private static String certSha1(Context c) {
+        try {
+            Signature[] signers = c.getPackageManager()
+                    .getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES)
+                    .signingInfo.getApkContentsSigners();
+            if (signers.length == 0) return null;
+            byte[] digest = MessageDigest.getInstance("SHA-1").digest(signers[0].toByteArray());
+            StringBuilder hex = new StringBuilder();
+            for (byte b : digest) hex.append(String.format("%02X", b));
+            return hex.toString();
+        } catch (PackageManager.NameNotFoundException | NoSuchAlgorithmException e) {
+            return null;
+        }
+    }
+}

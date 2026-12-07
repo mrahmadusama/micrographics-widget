@@ -3,7 +3,7 @@ package com.ahmad.micrographics;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** Settings and the last weather reading, shared by the widget and the setup screen. */
+/** Settings and the last weather and commute readings, shared by the widget and the setup screen. */
 final class Prefs {
     private static final String FILE = "micrographics";
     private static final String LAT = "lat";
@@ -94,6 +94,7 @@ final class Prefs {
     static final String ROW_BIRTHDAY = "birthday";
     static final String ROW_ALARM = "alarm";
     static final String ROW_CHARGING = "charging";
+    static final String ROW_COMMUTE = "commute";
 
     static boolean show(Context c, String row) {
         return sp(c).getBoolean(SHOW + row, true);
@@ -150,6 +151,133 @@ final class Prefs {
         if (timerEnd(c) == end && timerCount(c) == count) return false;
         sp(c).edit().putLong(TIMER_END, end).putInt(TIMER_COUNT, count).commit();
         return true;
+    }
+
+    // ---- Commute ---------------------------------------------------------------------------
+
+    static final String HOME = "home";
+    static final String WORK = "work";
+    private static final String ROUTES_KEY = "routes_key";
+    private static final String MORNING_START = "commute_morning_start";
+    private static final String MORNING_END = "commute_morning_end";
+    private static final String EVENING_START = "commute_evening_start";
+    private static final String EVENING_END = "commute_evening_end";
+    private static final String WORK_DAYS = "commute_days";
+    private static final String COMMUTE_DIRECTION = "commute_direction";
+    private static final String COMMUTE_DURATION = "commute_duration";
+    private static final String COMMUTE_DELAY = "commute_delay";
+    private static final String COMMUTE_FETCHED_AT = "commute_fetched_at";
+    private static final String COMMUTE_TRIED_AT = "commute_tried_at";
+    private static final String COMMUTE_ERROR = "commute_error";
+
+    /** A saved Home or Work place. */
+    static final class Place {
+        final double lat;
+        final double lon;
+        final String name;
+
+        Place(double lat, double lon, String name) {
+            this.lat = lat;
+            this.lon = lon;
+            this.name = name;
+        }
+    }
+
+    /** {@code which} is HOME or WORK. */
+    static Place commutePlace(Context c, String which) {
+        SharedPreferences p = sp(c);
+        if (!p.contains(which + "_lat")) return null;
+        return new Place(Double.longBitsToDouble(p.getLong(which + "_lat", 0)),
+                Double.longBitsToDouble(p.getLong(which + "_lon", 0)), p.getString(which + "_name", ""));
+    }
+
+    /** Moving either end of the route drops the cached drive time. */
+    static void setCommutePlace(Context c, String which, double lat, double lon, String name) {
+        sp(c).edit()
+                .putLong(which + "_lat", Double.doubleToRawLongBits(lat))
+                .putLong(which + "_lon", Double.doubleToRawLongBits(lon))
+                .putString(which + "_name", name)
+                .remove(COMMUTE_FETCHED_AT)
+                .remove(COMMUTE_TRIED_AT)
+                .apply();
+    }
+
+    /** Google Routes API key. Lives only here, typed in on the setup screen; never in the repo. */
+    static String routesKey(Context c) {
+        return sp(c).getString(ROUTES_KEY, "");
+    }
+
+    static void setRoutesKey(Context c, String key) {
+        sp(c).edit().putString(ROUTES_KEY, key).remove(COMMUTE_TRIED_AT).remove(COMMUTE_ERROR).apply();
+    }
+
+    /** Commute windows in minutes after midnight: to work in the morning, home in the evening. */
+    static int morningStart(Context c) {
+        return sp(c).getInt(MORNING_START, 6 * 60);
+    }
+
+    static int morningEnd(Context c) {
+        return sp(c).getInt(MORNING_END, 11 * 60);
+    }
+
+    static int eveningStart(Context c) {
+        return sp(c).getInt(EVENING_START, 16 * 60);
+    }
+
+    static int eveningEnd(Context c) {
+        return sp(c).getInt(EVENING_END, 21 * 60);
+    }
+
+    static void setMorning(Context c, int start, int end) {
+        sp(c).edit().putInt(MORNING_START, start).putInt(MORNING_END, end).apply();
+    }
+
+    static void setEvening(Context c, int start, int end) {
+        sp(c).edit().putInt(EVENING_START, start).putInt(EVENING_END, end).apply();
+    }
+
+    /** Bit (Calendar.DAY_OF_WEEK - 1) set for each work day. Monday to Friday by default. */
+    static int workDays(Context c) {
+        return sp(c).getInt(WORK_DAYS, 0b0111110);
+    }
+
+    static void setWorkDays(Context c, int days) {
+        sp(c).edit().putInt(WORK_DAYS, days).apply();
+    }
+
+    static Commute commute(Context c) {
+        SharedPreferences p = sp(c);
+        if (!p.contains(COMMUTE_FETCHED_AT)) return null;
+        return new Commute(p.getInt(COMMUTE_DIRECTION, Commute.NONE), p.getLong(COMMUTE_DURATION, 0),
+                p.getLong(COMMUTE_DELAY, 0), p.getLong(COMMUTE_FETCHED_AT, 0));
+    }
+
+    static void setCommute(Context c, Commute r) {
+        sp(c).edit()
+                .putInt(COMMUTE_DIRECTION, r.direction)
+                .putLong(COMMUTE_DURATION, r.durationMs)
+                .putLong(COMMUTE_DELAY, r.delayMs)
+                .putLong(COMMUTE_FETCHED_AT, r.fetchedAt)
+                .remove(COMMUTE_ERROR)
+                .apply();
+    }
+
+    /** When the last lookup was tried, successful or not, so failures aren't retried every minute. */
+    static long commuteTriedAt(Context c) {
+        return sp(c).getLong(COMMUTE_TRIED_AT, 0);
+    }
+
+    static void setCommuteTriedAt(Context c, long at) {
+        sp(c).edit().putLong(COMMUTE_TRIED_AT, at).apply();
+    }
+
+    /** Why the last lookup failed, for the setup screen; null when it worked. */
+    static String commuteError(Context c) {
+        return sp(c).getString(COMMUTE_ERROR, null);
+    }
+
+    static void setCommuteError(Context c, String error) {
+        sp(c).edit().putString(COMMUTE_ERROR, error).apply();
     }
 
     static Weather weather(Context c) {

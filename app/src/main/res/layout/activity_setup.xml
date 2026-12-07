@@ -203,8 +203,14 @@
         <Switch
             android:id="@+id/show_charging"
             style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_bottom"
+            android:background="@drawable/ui_item_middle"
             android:text="@string/setup_show_charging" />
+
+        <Switch
+            android:id="@+id/show_commute"
+            style="@style/Ui.Item.Switch"
+            android:background="@drawable/ui_item_bottom"
+            android:text="@string/setup_show_commute" />
 
         <TextView
             android:layout_width="match_parent"
@@ -285,6 +291,200 @@
             android:paddingStart="8dp"
             android:textColor="@color/ui_primary"
             android:textSize="14sp" />
+
+        <TextView
+            style="@style/Ui.Section"
+            android:text="@string/setup_commute" />
+
+        <TextView
+            android:id="@+id/status_home"
+            style="@style/Ui.Item"
+            android:background="@drawable/ui_item_top" />
+
+        <LinearLayout
+            style="@style/Ui.Item"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <EditText
+                android:id="@+id/home_address"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="@drawable/ui_field"
+                android:hint="@string/setup_address_hint"
+                android:imeOptions="actionDone"
+                android:inputType="textPostalAddress"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:singleLine="true"
+                android:textColor="@color/ui_on_surface"
+                android:textColorHint="@color/ui_on_surface_variant"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_home_find"
+                style="@style/Ui.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="@string/setup_find" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_home_here"
+            style="@style/Ui.Item"
+            android:background="@drawable/ui_item_middle"
+            android:gravity="start|center_vertical"
+            android:stateListAnimator="@null"
+            android:text="@string/setup_home_here"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textFontWeight="600" />
+
+        <TextView
+            android:id="@+id/status_work"
+            style="@style/Ui.Item"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/ui_item_top" />
+
+        <LinearLayout
+            style="@style/Ui.Item"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <EditText
+                android:id="@+id/work_address"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="@drawable/ui_field"
+                android:hint="@string/setup_address_hint"
+                android:imeOptions="actionDone"
+                android:inputType="textPostalAddress"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:singleLine="true"
+                android:textColor="@color/ui_on_surface"
+                android:textColorHint="@color/ui_on_surface_variant"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_work_find"
+                style="@style/Ui.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="@string/setup_find" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_work_here"
+            style="@style/Ui.Item"
+            android:background="@drawable/ui_item_bottom"
+            android:gravity="start|center_vertical"
+            android:stateListAnimator="@null"
+            android:text="@string/setup_work_here"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textFontWeight="600" />
+
+        <LinearLayout
+            style="@style/Ui.Item"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/ui_item_single"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <EditText
+                android:id="@+id/routes_key"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="@drawable/ui_field"
+                android:hint="@string/setup_key_hint"
+                android:importantForAutofill="no"
+                android:imeOptions="actionDone"
+                android:inputType="textPassword"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:singleLine="true"
+                android:textColor="@color/ui_on_surface"
+                android:textColorHint="@color/ui_on_surface_variant"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_key"
+                style="@style/Ui.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="@string/setup_save" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/status_commute"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="12dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textColor="@color/ui_primary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/commute_morning"
+            style="@style/Ui.Item"
+            android:background="@drawable/ui_item_top"
+            android:gravity="start|center_vertical"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/commute_evening"
+            style="@style/Ui.Item"
+            android:background="@drawable/ui_item_bottom"
+            android:gravity="start|center_vertical"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false" />
+
+        <!-- Work days: a connected button group of check boxes, filled in by SetupActivity in
+             the locale's week order. -->
+        <LinearLayout
+            android:id="@+id/commute_days"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:divider="@drawable/ui_gap"
+            android:orientation="horizontal"
+            android:showDividers="middle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="@string/setup_commute_hint"
+            android:textColor="@color/ui_on_surface_variant"
+            android:textSize="14sp" />
+
 
         <TextView
             style="@style/Ui.Section"

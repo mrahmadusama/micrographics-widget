@@ -48,7 +48,7 @@ render it with `qlmanage -t -s 1400 -o <dir> page.html` (Quick Look outputs `pag
 - Icons must keep their aspect ratio: use `wrap_content` width with `adjustViewBounds` and
   `fitCenter`. Some weather icons are double-wide (two glyphs); a fixed square squashes them.
 - Rows below the date are optional and fit to the widget height (`rowsBelowDate`), dropping in
-  the order alarm, birthdays, charging, meeting, weather, flashlight, timer. Row toggles live in
+  the order alarm, birthdays, charging, meeting, commute, weather, flashlight, timer. Row toggles live in
   `Prefs.show`.
 - Taps: by default only `R.id.root` has a click (clock app); row clicks are set only when
   "rows open their own apps" is on, because a row with any click handler swallows taps meant for
@@ -59,6 +59,14 @@ render it with `qlmanage -t -s 1400 -o <dir> page.html` (Quick Look outputs `pag
   with `adb shell am start -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 300 --ez android.intent.extra.alarm.SKIP_UI true`
   and clean up with `android.intent.action.DISMISS_TIMER`. Don't grant notification access via
   adb; the user grants it from the setup screen.
+- Commute (`Commute`): Google Routes `computeRoutes` over plain REST, so it sends
+  `X-Android-Package`/`X-Android-Cert` itself (the client libraries would) or an app-restricted
+  key is refused. The key lives only in prefs, typed in on the setup screen: never put one in the
+  repo, and don't type the user's key into the app yourself. `duration` is with traffic,
+  `staticDuration` without. Lookups happen in `refresh()` only inside a window, at most every
+  10 min (3 min after a failure); "Save" on the key and setting a place do one lookup right away
+  (`lookUpNow`) so errors show in setup. To see the row outside the windows, widen a window in
+  setup and put it back afterwards.
 - Flashlight state is read with a register/unregister TorchCallback each redraw
   (`DeviceStatus.torchOn`); the listener service also keeps a callback so changes redraw at once.
 - "LABEL (icon) ╰COUNT" rows share one shape: a label bitmap, an icon, and a FrameLayout with
