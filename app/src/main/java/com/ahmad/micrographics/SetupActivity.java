@@ -181,7 +181,10 @@ public class SetupActivity extends Activity {
         key.setText(Prefs.routesKey(this));
         Button saveKey = findViewById(R.id.btn_key);
         saveKey.setOnClickListener(v -> {
-            Prefs.setRoutesKey(this, key.getText().toString().trim());
+            // Keys never contain spaces; one copied from a web page can pick up a line break.
+            String clean = key.getText().toString().replaceAll("\\s+", "");
+            key.setText(clean);
+            Prefs.setRoutesKey(this, clean);
             key.clearFocus();
             checkCommute();
         });
