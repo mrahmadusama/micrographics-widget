@@ -40,9 +40,15 @@ final class Commute {
      * SKU), in case a bug or long windows would otherwise run up a bill.
      */
     static final int MONTHLY_LIMIT = 4500;
+    /**
+     * Hard stop for the day. A Maps Demo Key (no billing) allows 100 calls a day per API and
+     * then pauses until tomorrow; stopping just short keeps the setup screen's check working.
+     * The default windows use at most about 60.
+     */
+    static final int DAILY_LIMIT = 95;
     private static final String ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
 
-    /** This month's calls have reached MONTHLY_LIMIT. */
+    /** Today's or this month's calls have reached their limit. */
     static final class LimitException extends IOException {
         LimitException(String message) {
             super(message);
@@ -151,11 +157,16 @@ final class Commute {
     private static Commute fetch(Context c, int dir) throws IOException, JSONException {
         Calendar cal = Calendar.getInstance();
         int month = cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH);
+        int day = (int) java.util.concurrent.TimeUnit.MILLISECONDS.toDays(
+                cal.getTimeInMillis() + cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET));
         if (Prefs.commuteCalls(c, month) >= MONTHLY_LIMIT) {
             throw new LimitException(c.getString(R.string.commute_error_limit, MONTHLY_LIMIT));
         }
+        if (Prefs.commuteDayCalls(c, day) >= DAILY_LIMIT) {
+            throw new LimitException(c.getString(R.string.commute_error_daily_limit, DAILY_LIMIT));
+        }
         // Counted before the call: Google bills it even if the reply never arrives.
-        Prefs.countCommuteCall(c, month);
+        Prefs.countCommuteCall(c, month, day);
         Prefs.Place home = Prefs.commutePlace(c, Prefs.HOME);
         Prefs.Place work = Prefs.commutePlace(c, Prefs.WORK);
         Prefs.Place from = dir == TO_WORK ? home : work;

@@ -71,7 +71,9 @@ Needs Android 12 or newer.
   `com.ahmad.micrographics` with the SHA-1 of your signing key. It checks every 10 minutes inside
   the windows: at most about 1,300 calls a month with the default hours, and fewer in practice
   since it only checks while the screen is on. Traffic-aware routes are billed as Compute Routes
-  Pro, which has 5,000 free calls a month, and the app stops for the month at 4,500. The key is stored only on the
+  Pro, which has 5,000 free calls a month, and the app stops for the month at 4,500. A free
+  **Maps Demo Key** (no card; personal Google account) also works: it allows 100 Compute Routes
+  calls a day, and the app stops at 95 a day. The key is stored only on the
   phone.
 - **Timers** come from the Clock app's notification, so they need notification access (button in
   the app). Sideloaded apps may first need App info, ⋮, Allow restricted settings. The same access

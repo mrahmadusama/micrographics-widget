@@ -64,7 +64,7 @@ render it with `qlmanage -t -s 1400 -o <dir> page.html` (Quick Look outputs `pag
   key is refused. The key lives only in prefs, typed in on the setup screen: never put one in the
   repo, and don't type the user's key into the app yourself. `duration` is with traffic,
   `staticDuration` without. Lookups happen in `refresh()` only inside a window, at most every
-  10 min (3 min after a failure), and never past `Commute.MONTHLY_LIMIT` calls a month (the
+  10 min (3 min after a failure), and never past `Commute.DAILY_LIMIT` a day (a Maps Demo Key allows 100) or `Commute.MONTHLY_LIMIT` a month (the
   Compute Routes Pro SKU has 5,000 free; other Routes SKUs, like Route Matrix, have less); "Save" on the key and setting a place do one lookup right away
   (`lookUpNow`) so errors show in setup. To see the row outside the windows, widen a window in
   setup and put it back afterwards.

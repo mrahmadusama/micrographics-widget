@@ -171,6 +171,8 @@ final class Prefs {
     private static final String COMMUTE_ERROR = "commute_error";
     private static final String COMMUTE_MONTH = "commute_month";
     private static final String COMMUTE_CALLS = "commute_calls";
+    private static final String COMMUTE_DAY = "commute_day";
+    private static final String COMMUTE_DAY_CALLS = "commute_day_calls";
 
     /** A saved Home or Work place. */
     static final class Place {
@@ -279,8 +281,17 @@ final class Prefs {
         return p.getInt(COMMUTE_MONTH, -1) == month ? p.getInt(COMMUTE_CALLS, 0) : 0;
     }
 
-    static void countCommuteCall(Context c, int month) {
-        sp(c).edit().putInt(COMMUTE_MONTH, month).putInt(COMMUTE_CALLS, commuteCalls(c, month) + 1).commit();
+    /** Routes calls made on {@code day} (days since the epoch, local time). */
+    static int commuteDayCalls(Context c, int day) {
+        SharedPreferences p = sp(c);
+        return p.getInt(COMMUTE_DAY, -1) == day ? p.getInt(COMMUTE_DAY_CALLS, 0) : 0;
+    }
+
+    static void countCommuteCall(Context c, int month, int day) {
+        sp(c).edit()
+                .putInt(COMMUTE_MONTH, month).putInt(COMMUTE_CALLS, commuteCalls(c, month) + 1)
+                .putInt(COMMUTE_DAY, day).putInt(COMMUTE_DAY_CALLS, commuteDayCalls(c, day) + 1)
+                .commit();
     }
 
     /** Why the last lookup failed, for the setup screen; null when it worked. */
