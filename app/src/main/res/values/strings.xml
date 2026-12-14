@@ -48,8 +48,10 @@
     <string name="setup_commute_hint">Drive times with live traffic from Google Routes, using your own key: a free Maps Demo Key (no card, 100 lookups a day), or a standard key with the Routes API on, restricted to Android app com.ahmad.micrographics. Checked every 10 minutes during these hours, on the days picked above; never more than 95 times a day or 4,500 a month.</string>
     <string name="status_commute_incomplete">Set home, work and a key to see drive times.</string>
     <string name="status_commute_checking">Checking the drive…</string>
-    <string name="status_commute_ok">Home to work right now: %1$s</string>
-    <string name="status_commute_ok_delay">Home to work right now: %1$s, %2$s of it traffic</string>
+    <string name="status_commute_ok">%1$s right now: %2$s</string>
+    <string name="status_commute_ok_delay">%1$s right now: %2$s, %3$s of it traffic</string>
+    <string name="route_to_work">Home to work</string>
+    <string name="route_to_home">Work to home</string>
     <string name="status_commute_error">Drive time failed: %1$s</string>
     <string name="status_address_failed">Address not found.</string>
     <string name="status_place_location_failed">Couldn’t get your location.</string>

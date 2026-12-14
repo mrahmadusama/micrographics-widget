@@ -292,11 +292,15 @@ public class SetupActivity extends Activity {
         new Thread(() -> {
             String text;
             try {
-                Commute r = Commute.lookUpNow(this, Commute.TO_WORK);
+                // Inside a window, check the way the widget shows now, so its row appears at once.
+                int now = Commute.direction(this, System.currentTimeMillis());
+                int dir = now == Commute.NONE ? Commute.TO_WORK : now;
+                Commute r = Commute.lookUpNow(this, dir);
+                String route = getString(dir == Commute.TO_WORK ? R.string.route_to_work : R.string.route_to_home);
                 String time = minutes(r.durationMs);
                 text = r.delayMs >= 60_000
-                        ? getString(R.string.status_commute_ok_delay, time, minutes(r.delayMs))
-                        : getString(R.string.status_commute_ok, time);
+                        ? getString(R.string.status_commute_ok_delay, route, time, minutes(r.delayMs))
+                        : getString(R.string.status_commute_ok, route, time);
             } catch (IOException | JSONException e) {
                 text = getString(R.string.status_commute_error, Commute.errorText(this, e));
             }

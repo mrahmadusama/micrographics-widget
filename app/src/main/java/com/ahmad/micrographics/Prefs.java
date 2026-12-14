@@ -263,6 +263,9 @@ final class Prefs {
                 .putLong(COMMUTE_DELAY, r.delayMs)
                 .putLong(COMMUTE_FETCHED_AT, r.fetchedAt)
                 .remove(COMMUTE_ERROR)
+                // The retry pause is for failures only: after a success the other direction
+                // (or the next 10-minute look) must not wait for it.
+                .remove(COMMUTE_TRIED_AT)
                 .apply();
     }
 
