@@ -32,9 +32,11 @@ then:
 
     adb install -r Micrographics.apk
 
-Open **Micrographics**, grant calendar and location access (or type a city for weather), then
-tap **Add widget to home screen** or **Add Gooey clock to home screen**. You can also
-long-press the home screen, tap **Widgets** and add **Micrographics clock** or **Gooey clock**.
+Open **Micrographics** and grant calendar access on **Home**, set the weather location (and
+commute, if you want it) under **Settings**, then add a widget from the **Widgets** tab.
+**Customize** holds the colour, clock and row options, with the live preview pinned above them.
+You can also long-press the home screen, tap **Widgets** and add **Micrographics clock** or
+**Gooey clock**.
 Needs Android 12 or newer.
 
 ## How it updates

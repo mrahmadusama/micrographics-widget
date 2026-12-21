@@ -1,49 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Setup screen in the Material 3 Expressive style: a big title, a live preview of the widget,
-     pill buttons, a connected button group and grouped lists, all in Material You colours. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scroll"
+<!-- Setup screen in the Material 3 Expressive style: four pages under a floating toolbar
+     (Home, Customize, Widgets, Settings) that the pages scroll behind. Home leads with a hero
+     card holding the live preview; on Customize the preview is pinned above the options.
+     SetupActivity shows one page at a time and pads for the system bars itself (edge to edge). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:layout_height="match_parent">
 
     <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+    <!-- Pinned live preview, shown on Customize so changes show while scrolling. -->
+    <LinearLayout
+        android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="16dp"
-        android:paddingTop="32dp"
+        android:paddingTop="16dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="8dp"
+        android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingStart="8dp"
-            android:fontFamily="@font/geist_mono_mg"
-            android:text="@string/setup_title"
-            android:textAllCaps="true"
-            android:textColor="@color/ui_on_surface"
-            android:textSize="34sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:paddingStart="8dp"
-            android:text="@string/setup_subtitle"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="16sp" />
-
-        <!-- Live preview: the real widget RemoteViews, drawn here. The overlay eats taps. -->
         <FrameLayout
             android:id="@+id/preview_frame"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:background="@drawable/ui_preview"
-            android:minHeight="180dp"
-            android:padding="16dp">
+            android:background="@drawable/ui_hero"
+            android:minHeight="160dp"
+            android:padding="20dp">
 
             <FrameLayout
                 android:id="@+id/preview_host"
@@ -57,489 +45,875 @@
                 android:clickable="true"
                 android:contentDescription="@string/setup_preview" />
         </FrameLayout>
-
-        <Button
-            android:id="@+id/btn_pin"
-            style="@style/Ui.Button"
-            android:layout_marginTop="16dp"
-            android:text="@string/setup_pin" />
-
-        <Button
-            android:id="@+id/btn_pin_gooey"
-            style="@style/Ui.Button.Tonal"
-            android:text="@string/setup_pin_gooey" />
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_ink" />
-
-        <RadioGroup
-            android:id="@+id/ink"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:divider="@drawable/ui_gap"
-            android:orientation="horizontal"
-            android:showDividers="middle">
-
-            <RadioButton
-                android:id="@+id/ink_auto"
-                style="@style/Ui.Segment"
-                android:background="@drawable/ui_segment_first"
-                android:text="@string/ink_auto" />
-
-            <RadioButton
-                android:id="@+id/ink_light"
-                style="@style/Ui.Segment"
-                android:background="@drawable/ui_segment_middle"
-                android:text="@string/ink_light" />
-
-            <RadioButton
-                android:id="@+id/ink_dark"
-                style="@style/Ui.Segment"
-                android:background="@drawable/ui_segment_middle"
-                android:text="@string/ink_dark" />
-
-            <RadioButton
-                android:id="@+id/ink_system"
-                style="@style/Ui.Segment"
-                android:background="@drawable/ui_segment_last"
-                android:text="@string/ink_system" />
-
-        </RadioGroup>
-
-        <TextView
-            android:id="@+id/ink_hint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="12dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="14sp" />
-
-        <Switch
-            android:id="@+id/switch_accents"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_top"
-            android:text="@string/setup_accents" />
-
-        <Switch
-            android:id="@+id/switch_shadow"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_bottom"
-            android:text="@string/setup_shadow" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/setup_shadow_hint"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="14sp" />
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_clock" />
-
-        <Switch
-            android:id="@+id/switch_am_pm"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_single"
-            android:text="@string/setup_am_pm" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/setup_am_pm_hint"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="14sp" />
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_rows" />
-
-        <Switch
-            android:id="@+id/show_timer"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_top"
-            android:text="@string/setup_show_timer" />
-
-        <Switch
-            android:id="@+id/show_flashlight"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_middle"
-            android:text="@string/setup_show_flashlight" />
-
-        <Switch
-            android:id="@+id/show_weather"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_middle"
-            android:text="@string/setup_show_weather" />
-
-        <Switch
-            android:id="@+id/show_meeting"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_middle"
-            android:text="@string/setup_show_meeting" />
-
-        <Switch
-            android:id="@+id/show_birthday"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_middle"
-            android:text="@string/setup_show_birthday" />
-
-        <Switch
-            android:id="@+id/show_alarm"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_middle"
-            android:text="@string/setup_show_alarm" />
-
-        <Switch
-            android:id="@+id/show_charging"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_middle"
-            android:text="@string/setup_show_charging" />
-
-        <Switch
-            android:id="@+id/show_commute"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_bottom"
-            android:text="@string/setup_show_commute" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/setup_rows_hint"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="14sp" />
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_weather" />
-
-        <TextView
-            android:id="@+id/status_location"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_top" />
-
-        <LinearLayout
-            style="@style/Ui.Item"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <EditText
-                android:id="@+id/city"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:background="@drawable/ui_field"
-                android:hint="@string/setup_city_hint"
-                android:imeOptions="actionDone"
-                android:inputType="textCapWords"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:singleLine="true"
-                android:textColor="@color/ui_on_surface"
-                android:textColorHint="@color/ui_on_surface_variant"
-                android:textSize="16sp" />
-
-            <Button
-                android:id="@+id/btn_city"
-                style="@style/Ui.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:text="@string/setup_set_city" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btn_locate"
-            style="@style/Ui.Item"
-            android:gravity="start|center_vertical"
-            android:stateListAnimator="@null"
-            android:text="@string/setup_use_location"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_primary"
-            android:textFontWeight="600" />
-
-        <Switch
-            android:id="@+id/switch_fahrenheit"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_bottom"
-            android:text="@string/setup_fahrenheit" />
-
-        <TextView
-            android:id="@+id/status_message"
-            android:visibility="gone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="8dp"
-            android:textColor="@color/ui_primary"
-            android:textSize="14sp" />
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_commute" />
-
-        <TextView
-            android:id="@+id/status_home"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_top" />
-
-        <LinearLayout
-            style="@style/Ui.Item"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <EditText
-                android:id="@+id/home_address"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:background="@drawable/ui_field"
-                android:hint="@string/setup_address_hint"
-                android:imeOptions="actionDone"
-                android:inputType="textPostalAddress"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:singleLine="true"
-                android:textColor="@color/ui_on_surface"
-                android:textColorHint="@color/ui_on_surface_variant"
-                android:textSize="16sp" />
-
-            <Button
-                android:id="@+id/btn_home_find"
-                style="@style/Ui.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:text="@string/setup_find" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btn_home_here"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_middle"
-            android:gravity="start|center_vertical"
-            android:stateListAnimator="@null"
-            android:text="@string/setup_home_here"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_primary"
-            android:textFontWeight="600" />
-
-        <TextView
-            android:id="@+id/status_work"
-            style="@style/Ui.Item"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/ui_item_top" />
-
-        <LinearLayout
-            style="@style/Ui.Item"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <EditText
-                android:id="@+id/work_address"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:background="@drawable/ui_field"
-                android:hint="@string/setup_address_hint"
-                android:imeOptions="actionDone"
-                android:inputType="textPostalAddress"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:singleLine="true"
-                android:textColor="@color/ui_on_surface"
-                android:textColorHint="@color/ui_on_surface_variant"
-                android:textSize="16sp" />
-
-            <Button
-                android:id="@+id/btn_work_find"
-                style="@style/Ui.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:text="@string/setup_find" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btn_work_here"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_bottom"
-            android:gravity="start|center_vertical"
-            android:stateListAnimator="@null"
-            android:text="@string/setup_work_here"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_primary"
-            android:textFontWeight="600" />
-
-        <LinearLayout
-            style="@style/Ui.Item"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/ui_item_single"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <EditText
-                android:id="@+id/routes_key"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:background="@drawable/ui_field"
-                android:hint="@string/setup_key_hint"
-                android:importantForAutofill="no"
-                android:imeOptions="actionDone"
-                android:inputType="textPassword"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:singleLine="true"
-                android:textColor="@color/ui_on_surface"
-                android:textColorHint="@color/ui_on_surface_variant"
-                android:textSize="16sp" />
-
-            <Button
-                android:id="@+id/btn_key"
-                style="@style/Ui.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:text="@string/setup_save" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/status_commute"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="12dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:textColor="@color/ui_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/commute_morning"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_top"
-            android:gravity="start|center_vertical"
-            android:stateListAnimator="@null"
-            android:textAllCaps="false" />
-
-        <Button
-            android:id="@+id/commute_evening"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_bottom"
-            android:gravity="start|center_vertical"
-            android:stateListAnimator="@null"
-            android:textAllCaps="false" />
-
-        <!-- Work days: a connected button group of check boxes, filled in by SetupActivity in
-             the locale's week order. -->
-        <LinearLayout
-            android:id="@+id/commute_days"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:divider="@drawable/ui_gap"
-            android:orientation="horizontal"
-            android:showDividers="middle" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/setup_commute_hint"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="14sp" />
-
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_taps" />
-
-        <Switch
-            android:id="@+id/switch_rows_open_apps"
-            style="@style/Ui.Item.Switch"
-            android:background="@drawable/ui_item_single"
-            android:text="@string/setup_rows_open_apps" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/setup_taps_hint"
-            android:textColor="@color/ui_on_surface_variant"
-            android:textSize="14sp" />
-
-        <TextView
-            style="@style/Ui.Section"
-            android:text="@string/setup_access" />
-
-        <TextView
-            android:id="@+id/status_calendar"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_top" />
-
-        <TextView
-            android:id="@+id/status_listener"
-            style="@style/Ui.Item"
-            android:background="@drawable/ui_item_bottom" />
-
-        <Button
-            android:id="@+id/btn_permissions"
-            style="@style/Ui.Button.Tonal"
-            android:layout_marginTop="12dp"
-            android:text="@string/setup_permissions" />
-
-        <Button
-            android:id="@+id/btn_listener"
-            style="@style/Ui.Button.Tonal"
-            android:text="@string/setup_notification_access" />
-
-        <Button
-            android:id="@+id/btn_refresh"
-            style="@style/Ui.Button.Tonal"
-            android:layout_marginTop="28dp"
-            android:text="@string/setup_refresh" />
-
-        <Button
-            android:id="@+id/btn_done"
-            style="@style/Ui.Button"
-            android:text="@string/setup_done" />
     </LinearLayout>
-</ScrollView>
+
+    <FrameLayout
+        android:id="@+id/pages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+            <ScrollView
+                android:id="@+id/page_home"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="24dp">
+
+                <!-- Hero card: the widget as it looks now, and a refresh. The overlay eats taps
+                     meant for the preview, not the button. -->
+                <LinearLayout
+                    android:id="@+id/hero_frame"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/ui_hero"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="140dp">
+
+                        <FrameLayout
+                            android:id="@+id/hero_host"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clickable="true"
+                            android:contentDescription="@string/setup_preview" />
+                    </FrameLayout>
+
+                    <Button
+                        android:id="@+id/btn_refresh"
+                        style="@style/Ui.Button.Tonal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="0dp"
+                        android:drawableStart="@drawable/ui_glyph_refresh"
+                        android:drawablePadding="10dp"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="24dp"
+                        android:text="@string/setup_refresh" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:text="@string/setup_access" />
+
+                <TextView
+                    android:id="@+id/status_calendar"
+                    android:drawableStart="@drawable/ui_badge_calendar"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_top" />
+
+                <TextView
+                    android:id="@+id/status_listener"
+                    android:drawableStart="@drawable/ui_badge_notifications"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_bottom" />
+
+                <Button
+                    android:id="@+id/btn_permissions"
+                    style="@style/Ui.Button.Tonal"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/setup_permissions" />
+
+                <Button
+                    android:id="@+id/btn_listener"
+                    style="@style/Ui.Button.Tonal"
+                    android:text="@string/setup_notification_access" />
+
+                </LinearLayout>
+            </ScrollView>
+
+            <ScrollView
+                android:id="@+id/page_customize"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="24dp">
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/setup_ink" />
+
+                <RadioGroup
+                    android:id="@+id/ink"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@drawable/ui_gap"
+                    android:orientation="horizontal"
+                    android:showDividers="middle">
+
+                    <RadioButton
+                        android:id="@+id/ink_auto"
+                        style="@style/Ui.Segment"
+                        android:background="@drawable/ui_segment_first"
+                        android:text="@string/ink_auto" />
+
+                    <RadioButton
+                        android:id="@+id/ink_light"
+                        style="@style/Ui.Segment"
+                        android:background="@drawable/ui_segment_middle"
+                        android:text="@string/ink_light" />
+
+                    <RadioButton
+                        android:id="@+id/ink_dark"
+                        style="@style/Ui.Segment"
+                        android:background="@drawable/ui_segment_middle"
+                        android:text="@string/ink_dark" />
+
+                    <RadioButton
+                        android:id="@+id/ink_system"
+                        style="@style/Ui.Segment"
+                        android:background="@drawable/ui_segment_last"
+                        android:text="@string/ink_system" />
+
+                </RadioGroup>
+
+                <TextView
+                    android:id="@+id/ink_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="12dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+
+                <Switch
+                    android:id="@+id/switch_accents"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_top"
+                    android:text="@string/setup_accents" />
+
+                <Switch
+                    android:id="@+id/switch_shadow"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_bottom"
+                    android:text="@string/setup_shadow" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/setup_shadow_hint"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:text="@string/setup_clock" />
+
+                <Switch
+                    android:id="@+id/switch_am_pm"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_single"
+                    android:text="@string/setup_am_pm" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/setup_am_pm_hint"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:text="@string/setup_rows" />
+
+                <Switch
+                    android:id="@+id/show_timer"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_top"
+                    android:text="@string/setup_show_timer" />
+
+                <Switch
+                    android:id="@+id/show_flashlight"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_middle"
+                    android:text="@string/setup_show_flashlight" />
+
+                <Switch
+                    android:id="@+id/show_weather"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_middle"
+                    android:text="@string/setup_show_weather" />
+
+                <Switch
+                    android:id="@+id/show_meeting"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_middle"
+                    android:text="@string/setup_show_meeting" />
+
+                <Switch
+                    android:id="@+id/show_birthday"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_middle"
+                    android:text="@string/setup_show_birthday" />
+
+                <Switch
+                    android:id="@+id/show_alarm"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_middle"
+                    android:text="@string/setup_show_alarm" />
+
+                <Switch
+                    android:id="@+id/show_charging"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_middle"
+                    android:text="@string/setup_show_charging" />
+
+                <Switch
+                    android:id="@+id/show_commute"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_bottom"
+                    android:text="@string/setup_show_commute" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/setup_rows_hint"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+                </LinearLayout>
+            </ScrollView>
+
+            <ScrollView
+                android:id="@+id/page_widgets"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="24dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <FrameLayout
+                        android:id="@+id/micro_frame"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/ui_preview"
+                        android:minHeight="140dp"
+                        android:padding="16dp">
+
+                        <FrameLayout
+                            android:id="@+id/micro_host"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clickable="true"
+                            android:contentDescription="@string/setup_preview" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:paddingStart="8dp"
+                        android:text="@string/widget_name"
+                        android:textColor="@color/ui_on_surface"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="16dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/widget_description"
+                        android:textColor="@color/ui_on_surface_variant"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btn_pin"
+                        style="@style/Ui.Button"
+                        android:layout_marginBottom="0dp"
+                        android:text="@string/setup_add" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <FrameLayout
+                        android:id="@+id/gooey_frame"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/ui_preview"
+                        android:minHeight="140dp"
+                        android:padding="16dp">
+
+                        <FrameLayout
+                            android:id="@+id/gooey_host"
+                            android:layout_width="match_parent"
+                            android:layout_height="140dp"
+                            android:layout_gravity="center_vertical" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clickable="true"
+                            android:contentDescription="@string/setup_preview" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:paddingStart="8dp"
+                        android:text="@string/gooey_widget_name"
+                        android:textColor="@color/ui_on_surface"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="16dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/gooey_widget_description"
+                        android:textColor="@color/ui_on_surface_variant"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btn_pin_gooey"
+                        style="@style/Ui.Button"
+                        android:layout_marginBottom="0dp"
+                        android:text="@string/setup_add" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/setup_intro"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+                </LinearLayout>
+            </ScrollView>
+
+            <ScrollView
+                android:id="@+id/page_settings"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="24dp">
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/setup_weather" />
+
+                <TextView
+                    android:id="@+id/status_location"
+                    android:drawableStart="@drawable/ui_badge_place"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_top" />
+
+                <LinearLayout
+                    style="@style/Ui.Item"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
+
+                    <EditText
+                        android:id="@+id/city"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/ui_field"
+                        android:hint="@string/setup_city_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textCapWords"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:singleLine="true"
+                        android:textColor="@color/ui_on_surface"
+                        android:textColorHint="@color/ui_on_surface_variant"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/btn_city"
+                        style="@style/Ui.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:text="@string/setup_set_city" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_locate"
+                    android:drawableStart="@drawable/ui_badge_near_me"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:gravity="start|center_vertical"
+                    android:stateListAnimator="@null"
+                    android:text="@string/setup_use_location"
+                    android:textAllCaps="false"
+                    android:textColor="@color/ui_primary"
+                    android:textFontWeight="600" />
+
+                <Switch
+                    android:id="@+id/switch_fahrenheit"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_bottom"
+                    android:text="@string/setup_fahrenheit" />
+
+                <TextView
+                    android:id="@+id/status_message"
+                    android:visibility="gone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:textColor="@color/ui_primary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:text="@string/setup_commute" />
+
+                <TextView
+                    android:id="@+id/status_home"
+                    android:drawableStart="@drawable/ui_badge_home"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_top" />
+
+                <LinearLayout
+                    style="@style/Ui.Item"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
+
+                    <EditText
+                        android:id="@+id/home_address"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/ui_field"
+                        android:hint="@string/setup_address_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPostalAddress"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:singleLine="true"
+                        android:textColor="@color/ui_on_surface"
+                        android:textColorHint="@color/ui_on_surface_variant"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/btn_home_find"
+                        style="@style/Ui.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:text="@string/setup_find" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_home_here"
+                    android:drawableStart="@drawable/ui_badge_near_me"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_middle"
+                    android:gravity="start|center_vertical"
+                    android:stateListAnimator="@null"
+                    android:text="@string/setup_home_here"
+                    android:textAllCaps="false"
+                    android:textColor="@color/ui_primary"
+                    android:textFontWeight="600" />
+
+                <TextView
+                    android:id="@+id/status_work"
+                    android:drawableStart="@drawable/ui_badge_work"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/ui_item_top" />
+
+                <LinearLayout
+                    style="@style/Ui.Item"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
+
+                    <EditText
+                        android:id="@+id/work_address"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/ui_field"
+                        android:hint="@string/setup_address_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPostalAddress"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:singleLine="true"
+                        android:textColor="@color/ui_on_surface"
+                        android:textColorHint="@color/ui_on_surface_variant"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/btn_work_find"
+                        style="@style/Ui.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:text="@string/setup_find" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_work_here"
+                    android:drawableStart="@drawable/ui_badge_near_me"
+                    android:drawablePadding="16dp"
+                    android:paddingStart="12dp"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_bottom"
+                    android:gravity="start|center_vertical"
+                    android:stateListAnimator="@null"
+                    android:text="@string/setup_work_here"
+                    android:textAllCaps="false"
+                    android:textColor="@color/ui_primary"
+                    android:textFontWeight="600" />
+
+                <LinearLayout
+                    style="@style/Ui.Item"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/ui_item_single"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
+
+                    <EditText
+                        android:id="@+id/routes_key"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/ui_field"
+                        android:hint="@string/setup_key_hint"
+                        android:importantForAutofill="no"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPassword"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:singleLine="true"
+                        android:textColor="@color/ui_on_surface"
+                        android:textColorHint="@color/ui_on_surface_variant"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/btn_key"
+                        style="@style/Ui.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:text="@string/setup_save" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/status_commute"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="12dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textColor="@color/ui_primary"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/commute_morning"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_top"
+                    android:gravity="start|center_vertical"
+                    android:stateListAnimator="@null"
+                    android:textAllCaps="false" />
+
+                <Button
+                    android:id="@+id/commute_evening"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_bottom"
+                    android:gravity="start|center_vertical"
+                    android:stateListAnimator="@null"
+                    android:textAllCaps="false" />
+
+                <!-- Work days: a connected button group of check boxes, filled in by SetupActivity in
+                     the locale's week order. -->
+                <LinearLayout
+                    android:id="@+id/commute_days"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:divider="@drawable/ui_gap"
+                    android:orientation="horizontal"
+                    android:showDividers="middle" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/setup_commute_hint"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:text="@string/setup_taps" />
+
+                <Switch
+                    android:id="@+id/switch_rows_open_apps"
+                    style="@style/Ui.Item.Switch"
+                    android:background="@drawable/ui_item_single"
+                    android:text="@string/setup_rows_open_apps" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/setup_taps_hint"
+                    android:textColor="@color/ui_on_surface_variant"
+                    android:textSize="14sp" />
+                </LinearLayout>
+            </ScrollView>
+
+    </FrameLayout>
+
+    </LinearLayout>
+
+    <!-- Floating toolbar (Material 3 Expressive): the selected tab grows into a pill with its
+         label; the others are icons. SetupActivity sets its bottom margin above the gesture bar. -->
+    <LinearLayout
+        android:id="@+id/nav"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:animateLayoutChanges="true"
+        android:background="@drawable/ui_nav_bar"
+        android:elevation="3dp"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <LinearLayout
+            android:id="@+id/nav_home"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:background="@drawable/ui_nav_item"
+            android:contentDescription="@string/nav_home"
+            android:gravity="center"
+            android:minWidth="64dp"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
+
+            <ImageView
+                android:id="@+id/nav_home_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ui_nav_home" />
+
+            <!-- Only the selected tab shows its label. -->
+            <TextView
+                android:id="@+id/nav_home_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_home"
+                android:textFontWeight="600"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/nav_customize"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:background="@drawable/ui_nav_item"
+            android:contentDescription="@string/nav_customize"
+            android:gravity="center"
+            android:minWidth="64dp"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
+
+            <ImageView
+                android:id="@+id/nav_customize_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ui_nav_customize" />
+
+            <!-- Only the selected tab shows its label. -->
+            <TextView
+                android:id="@+id/nav_customize_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_customize"
+                android:textFontWeight="600"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/nav_widgets"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:background="@drawable/ui_nav_item"
+            android:contentDescription="@string/nav_widgets"
+            android:gravity="center"
+            android:minWidth="64dp"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
+
+            <ImageView
+                android:id="@+id/nav_widgets_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ui_nav_widgets" />
+
+            <!-- Only the selected tab shows its label. -->
+            <TextView
+                android:id="@+id/nav_widgets_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_widgets"
+                android:textFontWeight="600"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/nav_settings"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:background="@drawable/ui_nav_item"
+            android:contentDescription="@string/nav_settings"
+            android:gravity="center"
+            android:minWidth="64dp"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
+
+            <ImageView
+                android:id="@+id/nav_settings_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ui_nav_settings" />
+
+            <!-- Only the selected tab shows its label. -->
+            <TextView
+                android:id="@+id/nav_settings_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_settings"
+                android:textFontWeight="600"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

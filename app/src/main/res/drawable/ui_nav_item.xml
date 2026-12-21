@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An unselected tab: just a round ripple on touch. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?android:attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
+        <shape><solid android:color="#FFFFFFFF" /><corners android:radius="100dp" /></shape>
+    </item>
+</ripple>

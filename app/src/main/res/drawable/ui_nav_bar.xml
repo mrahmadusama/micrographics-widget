@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The floating navigation toolbar: a dark pill that the pages scroll behind. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/ui_strong" />
+    <corners android:radius="100dp" />
+</shape>

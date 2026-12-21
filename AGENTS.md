@@ -81,7 +81,15 @@ render it with `qlmanage -t -s 1400 -o <dir> page.html` (Quick Look outputs `pag
   `<queries>`); other apps (e.g. Nusuk) register reminders as "alarm clocks" too.
 - Pills drawn in code: `DayPill` (filled, knocked-out day), `BubblePill` (filled speech bubble
   like the weather labels), `OutlinePill` (outlined like the month labels).
-- Setup screen: Material 3 Expressive look built with no libraries: `ui_*` colour roles map to
+- Setup screen: one activity with four pages (`page_home/customize/widgets/settings`) under a
+  hand-built Material 3 Expressive floating toolbar (`nav`, a `ui_strong` pill; the selected tab
+  is a `ui_nav_indicator` pill showing its label). Pages scroll behind it and the status bar
+  (edge to edge, targetSdk 35): `padPages` pads them from the root's insets, and the toolbar
+  hides while the keyboard is up. Home leads with a `ui_hero` card (uneven corners) holding the
+  live preview; Customize pins the same preview above its options. A live preview outside a
+  ScrollView must get explicit heights (`showPreview`): its match_parent root and tap-eating
+  overlay otherwise stretch to the whole screen. Rows that say what or where something is lead
+  with a 48dp `ui_badge_*`. Material 3 Expressive look built with no libraries: `ui_*` colour roles map to
   `@android:color/system_*` (values-night for dark), grouped list items use `ui_item_top/middle/bottom`
   (28dp outer, 6dp inner corners), and the colour choice is a connected button group of
   RadioButtons. Switches copy Pixel Settings (`Ui.Item.Switch`: `ui_switch_track`/`ui_switch_thumb`,

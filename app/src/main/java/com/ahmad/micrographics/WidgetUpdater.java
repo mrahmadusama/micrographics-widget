@@ -101,6 +101,15 @@ final class WidgetUpdater {
 
     private static void renderGooey(Context c, int[] ids) {
         if (ids.length == 0) return;
+        AppWidgetManager.getInstance(c).updateAppWidget(ids, buildGooey(c));
+    }
+
+    /** The Gooey clock as it looks right now, for the setup screen's Widgets page. */
+    static RemoteViews previewGooey(Context c) {
+        return buildGooey(c);
+    }
+
+    private static RemoteViews buildGooey(Context c) {
         String time = DateFormat.format(is24Hour(c) ? "HHmm" : "hhmm", System.currentTimeMillis()).toString();
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_gooey);
         v.setImageViewBitmap(R.id.gooey_time, gooeyBitmap(c, time));
@@ -112,7 +121,7 @@ final class WidgetUpdater {
         } else {
             v.setOnClickPendingIntent(R.id.gooey_root, activity(c, 10, new Intent(AlarmClock.ACTION_SHOW_ALARMS)));
         }
-        AppWidgetManager.getInstance(c).updateAppWidget(ids, v);
+        return v;
     }
 
     // ---- Micrographics ----------------------------------------------------------------------

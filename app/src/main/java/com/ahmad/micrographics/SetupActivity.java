@@ -18,7 +18,10 @@ import android.provider.Settings;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.format.DateFormat;
+import android.content.res.ColorStateList;
 import android.view.View;
+import android.view.WindowInsets;
+import android.widget.ImageView;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
@@ -37,14 +40,33 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Launcher entry point and the widget's (optional) configuration screen: permissions,
- * weather location, temperature unit, widget colour, which rows to show and the commute.
+ * Launcher entry point and the widget's (optional) configuration screen, in four pages behind a
+ * bottom navigation bar: Home (preview, permissions), Customize (colour, clock, rows), Widgets
+ * (add either widget) and Settings (weather, commute, taps).
  */
 public class SetupActivity extends Activity {
     private static final int REQUEST_PERMISSIONS = 1;
     /** Precise location for "use my location as home/work"; approximate can be ~2 km off. */
     private static final int REQUEST_FINE_HOME = 2;
     private static final int REQUEST_FINE_WORK = 3;
+    private static final String STATE_TAB = "tab";
+
+    /** Bottom navigation tabs, in bar order. */
+    private static final int TAB_HOME = 0;
+    private static final int TAB_CUSTOMIZE = 1;
+    private static final int TAB_WIDGETS = 2;
+    private static final int TAB_SETTINGS = 3;
+    private static final int[] PAGES = {R.id.page_home, R.id.page_customize, R.id.page_widgets, R.id.page_settings};
+    private static final int[] NAV_ITEMS = {R.id.nav_home, R.id.nav_customize, R.id.nav_widgets, R.id.nav_settings};
+    private static final int[] NAV_ICONS = {R.id.nav_home_icon, R.id.nav_customize_icon, R.id.nav_widgets_icon,
+            R.id.nav_settings_icon};
+    private static final int[] NAV_LABELS = {R.id.nav_home_label, R.id.nav_customize_label, R.id.nav_widgets_label,
+            R.id.nav_settings_label};
+    private int tab = TAB_HOME;
+    /** System bar insets, kept so a tab change can re-pad its page. */
+    private int insetTop;
+    private int insetBottom;
+    private boolean typing;
 
     private TextView statusLocation;
     private TextView statusCalendar;
@@ -72,6 +94,8 @@ public class SetupActivity extends Activity {
         statusMessage = findViewById(R.id.status_message);
         previewHost = findViewById(R.id.preview_host);
         previewHost.post(this::updatePreview);
+        // After previewHost: opening on the Widgets tab renders its previews straight away.
+        setUpNavigation(savedInstanceState, widgetId != AppWidgetManager.INVALID_APPWIDGET_ID);
 
         AppWidgetManager awm = getSystemService(AppWidgetManager.class);
         Button pin = findViewById(R.id.btn_pin);
@@ -165,7 +189,91 @@ public class SetupActivity extends Activity {
             refreshWidget();
             showMessage(R.string.status_refreshed);
         });
-        findViewById(R.id.btn_done).setOnClickListener(v -> finish());
+    }
+
+    // ---- Navigation ------------------------------------------------------------------------
+
+    /**
+     * Wires the floating toolbar. Opened by the launcher while placing a widget, the screen
+     * starts on Customize; otherwise on Home, or the tab it was on before a configuration change.
+     */
+    private void setUpNavigation(Bundle saved, boolean placingWidget) {
+        for (int i = 0; i < NAV_ITEMS.length; i++) {
+            int index = i;
+            findViewById(NAV_ITEMS[i]).setOnClickListener(v -> selectTab(index));
+        }
+        int start = saved != null ? saved.getInt(STATE_TAB, TAB_HOME) : placingWidget ? TAB_CUSTOMIZE : TAB_HOME;
+        selectTab(start);
+
+        // Edge to edge (enforced for targetSdk 35): the pages scroll behind the status bar and
+        // the toolbar, so they're padded to start below one and end above the other. While
+        // typing, the toolbar hides and the window ends above the keyboard, so the focused
+        // field stays in view.
+        View root = findViewById(R.id.root);
+        View nav = findViewById(R.id.nav);
+        int navMargin = ((FrameLayout.LayoutParams) nav.getLayoutParams()).bottomMargin;
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            typing = insets.isVisible(WindowInsets.Type.ime());
+            insetTop = bars.top;
+            insetBottom = bars.bottom;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) nav.getLayoutParams();
+            lp.bottomMargin = bars.bottom + navMargin;
+            nav.setLayoutParams(lp);
+            nav.setVisibility(typing ? View.GONE : View.VISIBLE);
+            v.setPadding(bars.left, 0, bars.right, typing ? insets.getInsets(WindowInsets.Type.ime()).bottom : 0);
+            padPages();
+            return WindowInsets.CONSUMED;
+        });
+    }
+
+    private void selectTab(int index) {
+        tab = index;
+        for (int i = 0; i < PAGES.length; i++) {
+            boolean on = i == index;
+            findViewById(PAGES[i]).setVisibility(on ? View.VISIBLE : View.GONE);
+            View item = findViewById(NAV_ITEMS[i]);
+            item.setSelected(on);
+            item.setBackgroundResource(on ? R.drawable.ui_nav_indicator : R.drawable.ui_nav_item);
+            int ink = getColor(on ? R.color.ui_on_nav_selected : R.color.ui_on_strong);
+            ((ImageView) findViewById(NAV_ICONS[i])).setImageTintList(ColorStateList.valueOf(ink));
+            TextView label = findViewById(NAV_LABELS[i]);
+            label.setTextColor(ink);
+            label.setVisibility(on ? View.VISIBLE : View.GONE);
+        }
+        // The pinned preview helps while customizing; Home has its own in the hero card.
+        findViewById(R.id.header).setVisibility(index == TAB_CUSTOMIZE ? View.VISIBLE : View.GONE);
+        padPages();
+    }
+
+    /** Starts the page below the status bar (or the pinned preview) and ends it above the toolbar. */
+    private void padPages() {
+        float dp = getResources().getDisplayMetrics().density;
+        boolean pinned = tab == TAB_CUSTOMIZE;
+        View header = findViewById(R.id.header);
+        header.setPadding(header.getPaddingLeft(), insetTop + Math.round(16 * dp), header.getPaddingRight(),
+                header.getPaddingBottom());
+        // The toolbar is 56dp tall plus 8dp padding each side, floating above the gesture bar.
+        int bottom = typing ? Math.round(16 * dp) : insetBottom + Math.round((16 + 72 + 16) * dp);
+        int top = pinned ? 0 : insetTop + Math.round(16 * dp);
+        for (int id : PAGES) findViewById(id).setPadding(0, top, 0, bottom);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt(STATE_TAB, tab);
+    }
+
+    /** Back from another tab goes Home first, like other bottom-navigation apps. */
+    @Override
+    @SuppressWarnings("deprecation") // no enableOnBackInvokedCallback in the manifest, so this still runs
+    public void onBackPressed() {
+        if (tab != TAB_HOME) {
+            selectTab(TAB_HOME);
+            return;
+        }
+        super.onBackPressed();
     }
 
     // ---- Commute ---------------------------------------------------------------------------
@@ -524,20 +632,54 @@ public class SetupActivity extends Activity {
         updatePreview();
     }
 
-    /** Redraws the live preview with the current settings, building it off the main thread. */
+    /**
+     * Redraws the live previews with the current settings, building them off the main thread:
+     * Home's hero card, the one pinned on Customize, and one per widget on Widgets.
+     */
     private void updatePreview() {
         int generation = ++previewGeneration;
-        float density = getResources().getDisplayMetrics().density;
-        int widthDp = Math.max(250, Math.round(previewHost.getWidth() / density));
+        // Measured from the screen, since the pinned preview is hidden on most tabs.
+        int widthDp = previewWidthDp();
         new Thread(() -> {
             RemoteViews views = WidgetUpdater.preview(this, widthDp, 280);
+            RemoteViews gooey = WidgetUpdater.previewGooey(this);
             int backdrop = Palette.previewBackdrop(this);
             runOnUiThread(() -> {
                 if (isFinishing() || generation != previewGeneration) return;
-                ((GradientDrawable) findViewById(R.id.preview_frame).getBackground().mutate()).setColor(backdrop);
-                previewHost.removeAllViews();
-                previewHost.addView(views.apply(this, previewHost));
+                showPreview(R.id.hero_frame, findViewById(R.id.hero_host), views, backdrop);
+                showPreview(R.id.preview_frame, previewHost, views, backdrop);
+                showPreview(R.id.micro_frame, findViewById(R.id.micro_host), views, backdrop);
+                showPreview(R.id.gooey_frame, findViewById(R.id.gooey_host), gooey, backdrop);
             });
         }, "micrographics-preview").start();
+    }
+
+    private void showPreview(int frameId, FrameLayout host, RemoteViews views, int backdrop) {
+        ((GradientDrawable) findViewById(frameId).getBackground().mutate()).setColor(backdrop);
+        host.removeAllViews();
+        View widget = views.apply(this, host);
+        host.addView(widget);
+        if (host.getId() == R.id.gooey_host) return; // fixed height; the digits scale to fit
+        // Outside a scrolling page (the preview pinned on Customize) the widget's root and the
+        // tap-eating overlay, both match_parent, would stretch the card to the whole screen.
+        // Size the host to the widget's rows and the card to the host.
+        float density = getResources().getDisplayMetrics().density;
+        int width = Math.max(1, Math.round(previewWidthDp() * density));
+        widget.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        host.getLayoutParams().height = widget.getMeasuredHeight();
+        host.requestLayout();
+        if (frameId == R.id.preview_frame) {
+            View frame = findViewById(frameId);
+            frame.getLayoutParams().height = Math.max(frame.getMinimumHeight(),
+                    widget.getMeasuredHeight() + frame.getPaddingTop() + frame.getPaddingBottom());
+            frame.requestLayout();
+        }
+    }
+
+    /** The previews sit inside the page's 16dp margins and the cards' 20dp padding. */
+    private int previewWidthDp() {
+        float density = getResources().getDisplayMetrics().density;
+        return Math.max(250, Math.round(getResources().getDisplayMetrics().widthPixels / density) - 72);
     }
 }

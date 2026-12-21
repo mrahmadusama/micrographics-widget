@@ -17,16 +17,16 @@
     <!-- Parent of the setup screen's styles below. -->
     <style name="Ui" />
 
-    <!-- Section headings: short, bold and in the primary colour. -->
+    <!-- Section headings: short and bold, in the text colour (Material 3 Expressive). -->
     <style name="Ui.Section">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">28dp</item>
-        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
         <item name="android:paddingStart">8dp</item>
-        <item name="android:textColor">@color/ui_primary</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">@color/ui_on_surface</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textFontWeight">700</item>
     </style>
 
     <!-- One item in a grouped list: 64dp tall, a 2dp gap to the next. -->
