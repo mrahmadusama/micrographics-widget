@@ -29,13 +29,7 @@ final class Birthdays {
         List<String> titles = new ArrayList<>();
         if (!Meeting.hasPermission(c)) return titles;
 
-        // All-day events are stored as UTC midnights, so match them against today's date in UTC.
-        Calendar local = Calendar.getInstance();
-        local.setTimeInMillis(now);
-        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-        utc.clear();
-        utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH));
-        long todayUtc = utc.getTimeInMillis();
+        long todayUtc = todayUtc(now);
 
         Uri.Builder uri = Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(uri, todayUtc - DAY);
@@ -57,6 +51,16 @@ final class Birthdays {
             // Permission revoked between the check and the query.
         }
         return titles;
+    }
+
+    /** Today's local date as a UTC midnight, which is how all-day events are stored. */
+    static long todayUtc(long now) {
+        Calendar local = Calendar.getInstance();
+        local.setTimeInMillis(now);
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH));
+        return utc.getTimeInMillis();
     }
 
     private static boolean mentionsBirthday(String s) {

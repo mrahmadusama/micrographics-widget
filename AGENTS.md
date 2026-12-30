@@ -31,6 +31,13 @@ again before blaming the build.
   settings back afterwards (they use Auto colour with accents on).
 - Release builds aren't debuggable, so `run-as` can't edit prefs directly.
 
+## Releases
+
+The in-app updater (`Updater`) reads this repo's latest GitHub release without signing in, so it
+only works while the repo is public. For each release: raise `versionCode` and `versionName`, tag it
+`v<versionName>`, attach the release APK as exactly `Micrographics.apk`, and sign it with the same
+debug key as before (`~/.android/debug.keystore`), or Android refuses the update.
+
 ## Looking at vector drawables
 
 There's no Android Studio. To see icons, convert the vector XML to SVG in an HTML page and
@@ -68,6 +75,10 @@ render it with `qlmanage -t -s 1400 -o <dir> page.html` (Quick Look outputs `pag
   Compute Routes Pro SKU has 5,000 free; other Routes SKUs, like Route Matrix, have less); "Save" on the key and setting a place do one lookup right away
   (`lookUpNow`) so errors show in setup. To see the row outside the windows, widen a window in
   setup and put it back afterwards.
+- Public holidays (`Holidays`) hide the commute row and stop its lookups. They come from Google's
+  holiday calendars, whose owner account contains `#holiday@`; events described as "Observance"
+  (Valentine's Day) aren't days off. The day's answer is kept in memory and dropped by
+  `CalendarChangeJob`. The "Next:" line in setup uses the same rule, so check it there.
 - Flashlight state is read with a register/unregister TorchCallback each redraw
   (`DeviceStatus.torchOn`); the listener service also keeps a callback so changes redraw at once.
 - "LABEL (icon) ╰COUNT" rows share one shape: a label bitmap, an icon, and a FrameLayout with

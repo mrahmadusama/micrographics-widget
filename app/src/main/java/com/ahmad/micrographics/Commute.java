@@ -69,15 +69,17 @@ final class Commute {
         this.fetchedAt = fetchedAt;
     }
 
-    /** Which way the row points right now, or NONE outside the windows and on days off. */
+    /** Which way the row points right now, or NONE outside the windows, on days off and on public holidays. */
     static int direction(Context c, long now) {
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(now);
         if ((Prefs.workDays(c) & (1 << (cal.get(Calendar.DAY_OF_WEEK) - 1))) == 0) return NONE;
         int minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-        if (inWindow(minute, Prefs.morningStart(c), Prefs.morningEnd(c))) return TO_WORK;
-        if (inWindow(minute, Prefs.eveningStart(c), Prefs.eveningEnd(c))) return TO_HOME;
-        return NONE;
+        int dir = inWindow(minute, Prefs.morningStart(c), Prefs.morningEnd(c)) ? TO_WORK
+                : inWindow(minute, Prefs.eveningStart(c), Prefs.eveningEnd(c)) ? TO_HOME : NONE;
+        // Last, so the calendar is only read while a window is open.
+        if (dir != NONE && Prefs.hideOnHolidays(c) && Holidays.isToday(c, now)) return NONE;
+        return dir;
     }
 
     /** start inclusive, end exclusive; a window that ends before it starts runs past midnight. */

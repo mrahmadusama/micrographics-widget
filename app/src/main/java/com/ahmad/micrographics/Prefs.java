@@ -163,6 +163,7 @@ final class Prefs {
     private static final String EVENING_START = "commute_evening_start";
     private static final String EVENING_END = "commute_evening_end";
     private static final String WORK_DAYS = "commute_days";
+    private static final String HIDE_ON_HOLIDAYS = "commute_hide_on_holidays";
     private static final String COMMUTE_DIRECTION = "commute_direction";
     private static final String COMMUTE_DURATION = "commute_duration";
     private static final String COMMUTE_DELAY = "commute_delay";
@@ -247,6 +248,15 @@ final class Prefs {
 
     static void setWorkDays(Context c, int days) {
         sp(c).edit().putInt(WORK_DAYS, days).apply();
+    }
+
+    /** Treat public holidays as days off (see Holidays). On by default. */
+    static boolean hideOnHolidays(Context c) {
+        return sp(c).getBoolean(HIDE_ON_HOLIDAYS, true);
+    }
+
+    static void setHideOnHolidays(Context c, boolean value) {
+        sp(c).edit().putBoolean(HIDE_ON_HOLIDAYS, value).apply();
     }
 
     static Commute commute(Context c) {

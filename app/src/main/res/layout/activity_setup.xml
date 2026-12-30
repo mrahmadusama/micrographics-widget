@@ -740,10 +740,27 @@
                     android:orientation="horizontal"
                     android:showDividers="middle" />
 
+                <Switch
+                    android:id="@+id/switch_holidays"
+                    style="@style/Ui.Item.Switch"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/ui_item_single"
+                    android:text="@string/setup_holidays" />
+
                 <TextView
+                    android:id="@+id/status_holidays"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textColor="@color/ui_primary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
                     android:paddingStart="8dp"
                     android:paddingEnd="8dp"
                     android:text="@string/setup_commute_hint"
@@ -770,6 +787,20 @@
                     android:text="@string/setup_taps_hint"
                     android:textColor="@color/ui_on_surface_variant"
                     android:textSize="14sp" />
+
+                <TextView
+                    style="@style/Ui.Section"
+                    android:text="@string/setup_updates" />
+
+                <TextView
+                    android:id="@+id/status_update"
+                    style="@style/Ui.Item"
+                    android:background="@drawable/ui_item_single" />
+
+                <Button
+                    android:id="@+id/btn_update"
+                    style="@style/Ui.Button.Tonal"
+                    android:layout_marginTop="10dp" />
                 </LinearLayout>
             </ScrollView>
 

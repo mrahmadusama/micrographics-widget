@@ -34,6 +34,7 @@ public class CalendarChangeJob extends JobService {
         new Thread(() -> {
             // Content-trigger jobs fire once; refresh() schedules the next one.
             jobFinished(params, false);
+            Holidays.forget();
             WidgetUpdater.refresh(app);
         }, "micrographics-calendar").start();
         return true;

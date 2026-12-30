@@ -39,6 +39,10 @@ You can also long-press the home screen, tap **Widgets** and add **Micrographics
 **Gooey clock**.
 Needs Android 12 or newer.
 
+To update later, open the app's **Settings** tab and tap **Check for updates**. It downloads the
+latest release from this repository and Android asks you to confirm. The first time, Android also
+asks you to allow Micrographics to install apps.
+
 ## How it updates
 
 - A minute alarm redraws both widgets at the start of every minute. It doesn't wake the
@@ -66,7 +70,8 @@ Needs Android 12 or newer.
   on either widget turns it off. Turn on "Rows open their own apps" to have the meeting open the
   calendar, the alarm open its app, and so on.
 - **Commute**, like Google's old At a Glance: the drive time with live traffic from home to work
-  in the morning (6–11 AM) and back home in the evening (4–9 PM), Monday to Friday. Hours and days
+  in the morning (6–11 AM) and back home in the evening (4–9 PM), Monday to Friday. It hides on
+  public holidays, read from the phone's Google holiday calendar (can be turned off). Hours and days
   are editable; with "Rows open their own apps" on, tapping it shows the route in Google Maps. A bubble shows how much traffic adds when it's 5 minutes or more. Set Home and
   Work in the app by address or from where you are, and paste your own Google Routes API key: in
   Google Cloud, enable the **Routes API**, create an API key, and restrict it to the Android app

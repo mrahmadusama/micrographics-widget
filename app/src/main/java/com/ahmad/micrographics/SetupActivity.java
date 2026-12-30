@@ -13,6 +13,7 @@ import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.graphics.Typeface;
@@ -35,8 +36,12 @@ import android.widget.TextView;
 import org.json.JSONException;
 
 import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.function.Consumer;
 
 /**
@@ -50,6 +55,8 @@ public class SetupActivity extends Activity {
     private static final int REQUEST_FINE_HOME = 2;
     private static final int REQUEST_FINE_WORK = 3;
     private static final String STATE_TAB = "tab";
+    /** How far ahead the commute settings look for a public holiday to name. */
+    private static final int HOLIDAY_LOOKAHEAD_DAYS = 180;
 
     /** Bottom navigation tabs, in bar order. */
     private static final int TAB_HOME = 0;
@@ -72,6 +79,11 @@ public class SetupActivity extends Activity {
     private TextView statusCalendar;
     private TextView statusMessage;
     private TextView statusCommute;
+    private TextView statusUpdate;
+    private Button updateButton;
+    /** The newer release the last check found, ready to install; null before that. */
+    private Updater.Release update;
+    private final Consumer<String> updateFailed = message -> showUpdate(message, true);
     private FrameLayout previewHost;
     /** Bumped on each preview request, so a slow, older render doesn't replace a newer one. */
     private int previewGeneration;
@@ -173,6 +185,7 @@ public class SetupActivity extends Activity {
         bindRowSwitch(R.id.show_charging, Prefs.ROW_CHARGING);
         bindRowSwitch(R.id.show_commute, Prefs.ROW_COMMUTE);
         setUpCommute();
+        setUpUpdates();
 
         Switch rowsOpenApps = findViewById(R.id.switch_rows_open_apps);
         rowsOpenApps.setChecked(Prefs.rowsOpenApps(this));
@@ -304,6 +317,46 @@ public class SetupActivity extends Activity {
         findViewById(R.id.commute_morning).setOnClickListener(v -> pickWindow(true));
         findViewById(R.id.commute_evening).setOnClickListener(v -> pickWindow(false));
         buildDayButtons();
+
+        Switch holidays = findViewById(R.id.switch_holidays);
+        holidays.setChecked(Prefs.hideOnHolidays(this));
+        holidays.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setHideOnHolidays(this, checked);
+            refreshWidget();
+        });
+    }
+
+    /**
+     * Shows the next public holiday under its switch. It uses the same rule as the commute row,
+     * so a missing or wrong holiday calendar shows up here rather than on the day.
+     */
+    private void showNextHoliday() {
+        TextView status = findViewById(R.id.status_holidays);
+        if (!Meeting.hasPermission(this)) {
+            status.setText(R.string.status_holidays_no_access);
+            return;
+        }
+        new Thread(() -> {
+            String text;
+            try {
+                Holidays next = Holidays.next(this, System.currentTimeMillis(), HOLIDAY_LOOKAHEAD_DAYS);
+                if (next != null) {
+                    SimpleDateFormat date = new SimpleDateFormat("EEE d MMM", Locale.getDefault());
+                    date.setTimeZone(TimeZone.getTimeZone("UTC")); // all-day events are UTC midnights
+                    text = getString(R.string.status_holidays_next, next.title, date.format(new Date(next.day)));
+                } else {
+                    text = getString(Holidays.hasCalendar(this)
+                            ? R.string.status_holidays_empty : R.string.status_holidays_none);
+                }
+            } catch (RuntimeException e) {
+                // Same failures as Holidays.isToday: say so instead of closing the app.
+                text = getString(R.string.status_holidays_failed);
+            }
+            String message = text;
+            runOnUiThread(() -> {
+                if (!isFinishing()) status.setText(message);
+            });
+        }, "micrographics-holidays").start();
     }
 
     private void bindPlace(String which, int addressId, int findId, int hereId, int requestCode) {
@@ -504,6 +557,82 @@ public class SetupActivity extends Activity {
         }
     }
 
+    // ---- Updates ---------------------------------------------------------------------------
+
+    private void setUpUpdates() {
+        statusUpdate = findViewById(R.id.status_update);
+        updateButton = findViewById(R.id.btn_update);
+        showUpdate(getString(R.string.update_version, Updater.installedVersion(this)), true);
+        updateButton.setOnClickListener(v -> {
+            if (update == null) checkForUpdate();
+            else installUpdate();
+        });
+        Updater.onInstallFailed = updateFailed;
+    }
+
+    /** The button installs once a check has found an update, and checks until then. */
+    private void showUpdate(CharSequence status, boolean ready) {
+        statusUpdate.setText(status);
+        updateButton.setEnabled(ready);
+        updateButton.setText(update == null ? getString(R.string.update_check)
+                : getString(R.string.update_install, update.version));
+    }
+
+    private void checkForUpdate() {
+        showUpdate(getText(R.string.update_checking), false);
+        new Thread(() -> {
+            Updater.Release found = null;
+            String text;
+            try {
+                found = Updater.findUpdate(this);
+                text = found == null
+                        ? getString(R.string.update_none, Updater.installedVersion(this))
+                        : getString(R.string.update_found, found.version, Updater.installedVersion(this));
+            } catch (IOException | JSONException e) {
+                text = getString(R.string.update_check_failed);
+            }
+            Updater.Release release = found;
+            String message = text;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                update = release;
+                showUpdate(message, true);
+            });
+        }, "micrographics-update").start();
+    }
+
+    private void installUpdate() {
+        // Android asks once, in Settings, whether this app may install apps at all.
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            showUpdate(getText(R.string.update_allow), true);
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        Updater.Release release = update;
+        showUpdate(getString(R.string.update_downloading, release.version), false);
+        new Thread(() -> {
+            String text;
+            try {
+                Updater.install(this, release);
+                text = getString(R.string.update_confirm);
+            } catch (IOException | RuntimeException e) {
+                text = getString(R.string.update_failed, e.getMessage());
+            }
+            String message = text;
+            runOnUiThread(() -> {
+                if (!isFinishing()) showUpdate(message, true);
+            });
+        }, "micrographics-update").start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // A rotated screen's replacement may already have taken over.
+        if (Updater.onInstallFailed == updateFailed) Updater.onInstallFailed = null;
+    }
+
     private void bindRowSwitch(int id, String row) {
         Switch s = findViewById(id);
         s.setChecked(Prefs.show(this, row));
@@ -535,6 +664,7 @@ public class SetupActivity extends Activity {
                 listener ? R.string.status_listener_on : R.string.status_listener_off);
         findViewById(R.id.btn_listener).setVisibility(listener ? View.GONE : View.VISIBLE);
         showCommuteState();
+        showNextHoliday();
     }
 
     private boolean hasLocationPermission() {
