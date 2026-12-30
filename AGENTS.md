@@ -105,7 +105,9 @@ render it with `qlmanage -t -s 1400 -o <dir> page.html` (Quick Look outputs `pag
   (28dp outer, 6dp inner corners), and the colour choice is a connected button group of
   RadioButtons. Switches copy Pixel Settings (`Ui.Item.Switch`: `ui_switch_track`/`ui_switch_thumb`,
   tints nulled; the track's 6dp and thumb's 2dp side padding put the thumb 4dp inside). The preview at the top is the real widget (`WidgetUpdater.preview`) applied locally.
-- Nothing's drawables (`micrographics_*`, gooey font) belong to Nothing; keep the repo private.
+- Nothing's drawables (`micrographics_*`, gooey font) belong to Nothing. The repo is
+  public by the user's choice (the in-app updater needs it), so never commit keys, addresses or
+  other personal data.
   New icons (`mg_icon_*`) are drawn by hand on the same 73.04 viewport in a chunky filled style.
 
 ## Conventions
